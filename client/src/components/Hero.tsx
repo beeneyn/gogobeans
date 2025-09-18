@@ -14,8 +14,8 @@ export function Hero() {
       data-testid="section-hero"
     >
       <div className="container mx-auto relative z-10">
-        <h1 className="text-4xl md:text-6xl font-bold text-white mb-6" data-testid="text-hero-title">
-          Discover your fun stuff
+        <h1 className="text-4xl md:text-6xl font-black tracking-wide text-white mb-6" data-testid="text-hero-title">
+          Discover your <span className="text-primary">fun stuff</span>
         </h1>
         
         <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto" data-testid="text-hero-description">
