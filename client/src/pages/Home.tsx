@@ -1,5 +1,6 @@
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
+import { MainAttractions } from "@/components/MainAttractions";
 import { GameGrid } from "@/components/GameGrid";
 import { Footer } from "@/components/Footer";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ export default function Home() {
     <div className="min-h-screen bg-background">
       <Header />
       <Hero />
+      <MainAttractions />
       
       <main className="container py-16" id="games-section">
         <div className="text-center mb-12">
