@@ -34,6 +34,14 @@ export function Footer() {
               © 2025 fun stuff
             </p>
           </div>
+          
+          <div className="hidden md:block w-px h-24 bg-border"></div>
+          
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground" data-testid="text-footer-tagline">
+              Made by middleschoolers, for middleschoolers
+            </p>
+          </div>
         </div>
       </div>
     </footer>
