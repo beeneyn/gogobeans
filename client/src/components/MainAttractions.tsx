@@ -15,7 +15,7 @@ export function MainAttractions() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
           {/* Eaglercraft Port */}
           <Card className="border-primary/20 hover-elevate">
             <CardContent className="p-8 text-center">
@@ -65,33 +65,6 @@ export function MainAttractions() {
               >
                 <MessageCircle className="h-4 w-4" />
                 Join Chatroom
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Discord Server */}
-          <Card className="border-primary/20 hover-elevate">
-            <CardContent className="p-8 text-center">
-              <div className="mb-6">
-                <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <MessageCircle className="h-8 w-8 text-primary" />
-                </div>
-                <h3 className="text-xl font-bold mb-3" data-testid="text-discord-title">
-                  Discord Server
-                </h3>
-                <p className="text-muted-foreground leading-relaxed" data-testid="text-discord-description">
-                  Join the dubblebean Discord community! Chat with other members, 
-                  get updates, and be part of our growing gaming community.
-                </p>
-              </div>
-              <Button 
-                variant="outline"
-                className="gap-2"
-                onClick={() => window.open("https://discord.gg/qzmtuTswy8", "_blank")}
-                data-testid="button-discord"
-              >
-                <ExternalLink className="h-4 w-4" />
-                Join Discord
               </Button>
             </CardContent>
           </Card>

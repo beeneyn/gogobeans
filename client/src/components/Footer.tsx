@@ -38,9 +38,19 @@ export function Footer() {
           <div className="hidden md:block w-px h-24 bg-border"></div>
           
           <div className="text-center">
-            <p className="text-sm text-muted-foreground" data-testid="text-footer-tagline">
+            <p className="text-sm text-muted-foreground mb-4" data-testid="text-footer-tagline">
               Made with love from dubblebean team❤️
             </p>
+            <Button 
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => window.open("https://discord.gg/qzmtuTswy8", "_blank")}
+              data-testid="button-discord"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Join Discord
+            </Button>
           </div>
         </div>
       </div>
