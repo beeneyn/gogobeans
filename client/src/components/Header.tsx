@@ -1,21 +1,10 @@
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import backgroundImage from "@assets/image_1758233451127.png";
 
 export function Header() {
   return (
-    <header 
-      className="sticky top-0 z-50 w-full border-b backdrop-blur relative"
-      style={{
-        backgroundImage: `url(${backgroundImage})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat'
-      }}
-    >
-      {/* Semi-transparent overlay for better text readability */}
-      <div className="absolute inset-0 bg-black/30"></div>
-      <div className="container flex h-16 items-center justify-between relative z-10">
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-4 ml-4">
           <h1 className="text-xl font-bold text-white" data-testid="text-title">
             gogobeansV2

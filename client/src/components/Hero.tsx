@@ -1,13 +1,13 @@
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import heroImage from "@assets/generated_images/gaming_hero_background_865bfd54.png";
+import backgroundImage from "@assets/image_1758233451127.png";
 
 export function Hero() {
   return (
     <section 
       className="relative py-20 px-4 text-center overflow-hidden"
       style={{
-        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.4)), url(${heroImage})`,
+        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.4)), url(${backgroundImage})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
