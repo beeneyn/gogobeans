@@ -16,6 +16,9 @@ export const insertGameSchema = createInsertSchema(games).pick({
   url: true,
   description: true,
   thumbnail: true,
+}).extend({
+  url: z.string().url("Please provide a valid URL"),
+  thumbnail: z.string().url("Please provide a valid thumbnail URL").optional().or(z.literal(null)),
 });
 
 export type InsertGame = z.infer<typeof insertGameSchema>;

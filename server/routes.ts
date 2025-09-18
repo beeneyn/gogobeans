@@ -53,6 +53,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PATCH /api/games/:id - Update a game
+  app.patch("/api/games/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updateSchema = insertGameSchema.partial().strict();
+      const result = updateSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      // Check if payload has any fields to update
+      if (Object.keys(result.data).length === 0) {
+        return res.status(400).json({ error: "No fields to update" });
+      }
+
+      // Pre-check game existence to disambiguate errors
+      const existingGame = await storage.getGame(id);
+      if (!existingGame) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+
+      const game = await storage.updateGame(id, result.data);
+      
+      if (!game) {
+        return res.status(500).json({ error: "Failed to update game" });
+      }
+      
+      res.json(game);
+    } catch (error) {
+      console.error("Error updating game:", error);
+      res.status(500).json({ error: "Failed to update game" });
+    }
+  });
+
+  // DELETE /api/games/:id - Delete a game
+  app.delete("/api/games/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteGame(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting game:", error);
+      res.status(500).json({ error: "Failed to delete game" });
+    }
+  });
+
   // Add some sample data if the database is empty
   app.post("/api/games/seed", async (req, res) => {
     try {

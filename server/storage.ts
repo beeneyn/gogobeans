@@ -9,6 +9,8 @@ export interface IStorage {
   getGame(id: string): Promise<Game | undefined>;
   getAllGames(): Promise<Game[]>;
   createGame(game: InsertGame): Promise<Game>;
+  updateGame(id: string, game: Partial<InsertGame>): Promise<Game | undefined>;
+  deleteGame(id: string): Promise<boolean>;
 }
 
 // rewrite MemStorage to DatabaseStorage
@@ -29,6 +31,23 @@ export class DatabaseStorage implements IStorage {
       .values(insertGame)
       .returning();
     return game;
+  }
+
+  async updateGame(id: string, updateData: Partial<InsertGame>): Promise<Game | undefined> {
+    const [game] = await db
+      .update(games)
+      .set(updateData)
+      .where(eq(games.id, id))
+      .returning();
+    return game || undefined;
+  }
+
+  async deleteGame(id: string): Promise<boolean> {
+    const result = await db
+      .delete(games)
+      .where(eq(games.id, id))
+      .returning({ id: games.id });
+    return result.length > 0;
   }
 }
 
