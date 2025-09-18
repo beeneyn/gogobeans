@@ -40,7 +40,7 @@ app.use((req, res, next) => {
   const server = await registerRoutes(app);
 
   // Add catch-all for unmatched API routes before SPA fallback
-  app.use("/api", (_req, res) => {
+  app.all("/api/*", (_req, res) => {
     res.status(404).json({ error: "Not found" });
   });
 
