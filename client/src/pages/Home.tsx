@@ -59,10 +59,10 @@ export default function Home() {
       <main className="container py-16" id="games-section">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold mb-4" data-testid="text-games-title">
-            Featured Games
+            Featured Game Websites
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto" data-testid="text-games-description">
-            Discover handpicked games from our community. Each game is carefully selected 
+            Discover handpicked game websites from our community. Each site is carefully selected 
             for quality and fun factor.
           </p>
         </div>

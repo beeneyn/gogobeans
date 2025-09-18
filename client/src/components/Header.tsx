@@ -19,7 +19,7 @@ export function Header() {
             data-testid="button-submit-game"
           >
             <ExternalLink className="h-4 w-4" />
-            Submit Game
+            Submit Game Website
           </Button>
         </div>
       </div>

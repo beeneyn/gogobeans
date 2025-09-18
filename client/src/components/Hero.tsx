@@ -17,12 +17,12 @@ export function Hero() {
         <h1 className="text-4xl md:text-6xl font-bold text-white mb-6" data-testid="text-hero-title">
           Discover Amazing
           <br />
-          <span className="text-primary">Web Games</span>
+          <span className="text-primary">Game Websites</span>
         </h1>
         
         <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto" data-testid="text-hero-description">
-          Explore our curated collection of browser games. From puzzles to adventures, 
-          find your next favorite game in the gogobeans archive.
+          Explore our curated collection of game websites. From puzzles to adventures, 
+          find your next favorite gaming site in the gogobeans archive.
         </p>
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -34,7 +34,7 @@ export function Hero() {
             data-testid="button-hero-submit"
           >
             <ExternalLink className="h-5 w-5" />
-            Submit Your Game
+            Submit Your Game Website
           </Button>
           
           <Button 
@@ -46,7 +46,7 @@ export function Hero() {
             }}
             data-testid="button-hero-browse"
           >
-            Browse Games
+            Browse Game Websites
           </Button>
         </div>
       </div>

@@ -9,9 +9,9 @@ export function GameGrid({ games }: GameGridProps) {
   if (games.length === 0) {
     return (
       <div className="text-center py-12" data-testid="section-empty-state">
-        <h3 className="text-xl font-semibold mb-2">No games yet</h3>
+        <h3 className="text-xl font-semibold mb-2">No game websites yet</h3>
         <p className="text-muted-foreground">
-          Be the first to submit a game to our archive!
+          Be the first to submit a game website to our archive!
         </p>
       </div>
     );
