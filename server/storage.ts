@@ -1,5 +1,6 @@
-import { type Game, type InsertGame } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { games, type Game, type InsertGame } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -10,27 +11,25 @@ export interface IStorage {
   createGame(game: InsertGame): Promise<Game>;
 }
 
-export class MemStorage implements IStorage {
-  private games: Map<string, Game>;
-
-  constructor() {
-    this.games = new Map();
-  }
-
+// rewrite MemStorage to DatabaseStorage
+export class DatabaseStorage implements IStorage {
   async getGame(id: string): Promise<Game | undefined> {
-    return this.games.get(id);
+    const [game] = await db.select().from(games).where(eq(games.id, id));
+    return game || undefined;
   }
 
   async getAllGames(): Promise<Game[]> {
-    return Array.from(this.games.values());
+    const allGames = await db.select().from(games);
+    return allGames;
   }
 
   async createGame(insertGame: InsertGame): Promise<Game> {
-    const id = randomUUID();
-    const game: Game = { ...insertGame, id };
-    this.games.set(id, game);
+    const [game] = await db
+      .insert(games)
+      .values(insertGame)
+      .returning();
     return game;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
