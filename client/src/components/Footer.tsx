@@ -39,7 +39,7 @@ export function Footer() {
           
           <div className="text-center">
             <p className="text-sm text-muted-foreground" data-testid="text-footer-tagline">
-              Made by middleschoolers, for middleschoolers
+              Made with love from dubblebean team❤️
             </p>
           </div>
         </div>
