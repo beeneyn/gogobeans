@@ -24,7 +24,9 @@ export function Footer() {
         
         <div className="mt-8 pt-8 border-t text-sm text-muted-foreground">
           <p data-testid="text-footer-copyright">
-            © 2024 gogobeans. Made with ❤️ for the gaming community.
+            © 2025 dubblebean
+            <br />
+            © 2025 fun stuff
           </p>
         </div>
       </div>
