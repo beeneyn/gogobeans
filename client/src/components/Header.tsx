@@ -6,8 +6,8 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold text-primary" data-testid="text-title">
-            gogobeans
+          <h1 className="text-xl font-bold text-white" data-testid="text-title">
+            gogobeansV2
           </h1>
         </div>
         
