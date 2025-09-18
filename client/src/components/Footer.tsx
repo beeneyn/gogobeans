@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+import { SiDiscord } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 
 export function Footer() {
@@ -42,13 +43,12 @@ export function Footer() {
               Made with love from dubblebean team❤️
             </p>
             <Button 
-              variant="outline"
               size="sm"
-              className="gap-2"
+              className="gap-2 bg-[#5865f2] hover:bg-[#4752c4] text-white border-[#5865f2]"
               onClick={() => window.open("https://discord.gg/qzmtuTswy8", "_blank")}
               data-testid="button-discord"
             >
-              <ExternalLink className="h-3 w-3" />
+              <SiDiscord className="h-3 w-3" />
               Join Discord
             </Button>
           </div>
