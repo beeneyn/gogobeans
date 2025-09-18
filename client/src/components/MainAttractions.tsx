@@ -33,7 +33,7 @@ export function MainAttractions() {
               </div>
               <Button 
                 className="gap-2"
-                onClick={() => window.open("/eaglercraft", "_blank")}
+                onClick={() => window.open("http://gogocrafts.vercel.app", "_blank")}
                 data-testid="button-eaglercraft"
               >
                 <ExternalLink className="h-4 w-4" />
@@ -60,7 +60,7 @@ export function MainAttractions() {
               <Button 
                 variant="outline"
                 className="gap-2"
-                onClick={() => window.open("/chat", "_blank")}
+                onClick={() => window.open("https://docs.google.com/document/d/1R_VcZCHqxnSeoyhP0PSOGCYKs0kUhIcbvwRBQb5-bDo/edit", "_blank")}
                 data-testid="button-chatroom"
               >
                 <MessageCircle className="h-4 w-4" />
