@@ -39,6 +39,36 @@ export function Hero() {
             }}
           />
         ))}
+        
+        {/* Transparent Floating Bubbles */}
+        {Array.from({ length: 15 }).map((_, i) => (
+          <div
+            key={`bubble-${i}`}
+            className="absolute rounded-full bg-white/5 animate-bubble-float"
+            style={{
+              width: `${10 + Math.random() * 30}px`,
+              height: `${10 + Math.random() * 30}px`,
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 8}s`,
+              animationDuration: `${6 + Math.random() * 4}s`
+            }}
+          />
+        ))}
+        {Array.from({ length: 10 }).map((_, i) => (
+          <div
+            key={`bubble-large-${i}`}
+            className="absolute rounded-full bg-white/3 animate-bubble-float-slow"
+            style={{
+              width: `${20 + Math.random() * 50}px`,
+              height: `${20 + Math.random() * 50}px`,
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 10}s`,
+              animationDuration: `${8 + Math.random() * 5}s`
+            }}
+          />
+        ))}
       </div>
       
       <div className="container mx-auto relative z-10">
