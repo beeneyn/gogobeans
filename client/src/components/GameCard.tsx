@@ -9,8 +9,10 @@ interface GameCardProps {
 
 export function GameCard({ game }: GameCardProps) {
   const handlePlayGame = () => {
-    window.open(game.url, "_blank");
-    console.log(`Playing game: ${game.title}`);
+    // Randomly select one URL from the urls array
+    const randomUrl = game.urls[Math.floor(Math.random() * game.urls.length)];
+    window.open(randomUrl, "_blank");
+    console.log(`Playing game: ${game.title} at ${randomUrl}`);
   };
 
   return (
