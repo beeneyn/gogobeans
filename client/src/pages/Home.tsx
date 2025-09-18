@@ -67,7 +67,11 @@ export default function Home() {
           </p>
         </div>
         
-        <GameGrid games={mockGames} />
+        <div className="flex justify-center">
+          <div className="max-w-6xl w-full">
+            <GameGrid games={mockGames} />
+          </div>
+        </div>
       </main>
       
       <Footer />
