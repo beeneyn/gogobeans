@@ -22,13 +22,13 @@ export function Footer() {
           Submit a Game Website
         </Button>
         
-        <div className="mt-8 pt-8 border-t text-sm text-muted-foreground">
-          <p data-testid="text-footer-copyright">
-            © 2025 dubblebean
-            <br />
-            © 2025 fun stuff
-          </p>
-        </div>
+        <hr className="my-8 border-border" />
+        
+        <p className="text-sm text-muted-foreground" data-testid="text-footer-copyright">
+          © 2025 dubblebean
+          <br />
+          © 2025 fun stuff
+        </p>
       </div>
     </footer>
   );
