@@ -6,18 +6,18 @@ import { z } from "zod";
 export const games = pgTable("games", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
-  url: text("url").notNull(),
+  urls: text("urls").array().notNull(),
   description: text("description"),
   thumbnail: text("thumbnail"),
 });
 
 export const insertGameSchema = createInsertSchema(games).pick({
   title: true,
-  url: true,
+  urls: true,
   description: true,
   thumbnail: true,
 }).extend({
-  url: z.string().url("Please provide a valid URL"),
+  urls: z.array(z.string().url("Please provide a valid URL")).min(1, "At least one URL is required"),
   thumbnail: z.string().url("Please provide a valid thumbnail URL").optional().or(z.literal(null)),
 });
 
