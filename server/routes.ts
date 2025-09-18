@@ -115,20 +115,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const sampleGames = [
           {
             title: "Cool Math Games",
-            url: "https://www.coolmathgames.com/",
+            urls: ["https://www.coolmathgames.com/"],
             description: "Fun educational games that make learning math enjoyable",
             thumbnail: null,
           },
           {
             title: "Kongregate", 
-            url: "https://www.kongregate.com/",
+            urls: ["https://www.kongregate.com/"],
             description: "Thousands of free online games from indie developers",
             thumbnail: null,
           },
           {
             title: "Itch.io",
-            url: "https://itch.io/",
-            description: "Platform for independent digital creators with a focus on games",
+            urls: ["https://itch.io/"],
+            description: "Platform for independent digital creators with a focus of games",
             thumbnail: null,
           },
         ];
