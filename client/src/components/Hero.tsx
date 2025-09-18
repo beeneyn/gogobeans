@@ -13,6 +13,34 @@ export function Hero() {
       }}
       data-testid="section-hero"
     >
+      {/* Animated Bean Particles */}
+      <div className="absolute inset-0 pointer-events-none">
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div
+            key={i}
+            className="absolute w-2 h-3 bg-primary/30 rounded-full animate-float"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 5}s`,
+              animationDuration: `${3 + Math.random() * 2}s`
+            }}
+          />
+        ))}
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div
+            key={`large-${i}`}
+            className="absolute w-3 h-4 bg-orange-400/20 rounded-full animate-float-slow"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 6}s`,
+              animationDuration: `${4 + Math.random() * 3}s`
+            }}
+          />
+        ))}
+      </div>
+      
       <div className="container mx-auto relative z-10">
         <h1 className="text-4xl md:text-6xl font-black tracking-wide text-white mb-6" data-testid="text-hero-title">
           Discover your
