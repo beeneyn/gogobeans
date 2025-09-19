@@ -13,6 +13,10 @@ interface AuthenticatedRequest extends Request {
 
 // Middleware for admin authentication
 const requireAdmin = async (req: AuthenticatedRequest, res: any, next: any) => {
+  console.log("DEBUG: Session data:", req.session);
+  console.log("DEBUG: User data:", req.session?.user);
+  console.log("DEBUG: Is admin:", req.session?.user?.is_admin);
+  
   if (!req.session?.user?.is_admin) {
     return res.status(403).json({ error: "Admin access required" });
   }
