@@ -1,10 +1,8 @@
-import { ExternalLink, Play, Heart, Eye, Users } from "lucide-react";
+import { ExternalLink, Play, Heart, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { checkLinkHealth, getLinkStatusColor, getLinkStatusBadge, type LinkStatus } from "@/utils/linkHealthChecker";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import type { Game } from "@shared/schema";
@@ -15,8 +13,6 @@ interface GameCardProps {
 
 export function GameCard({ game }: GameCardProps) {
   const queryClient = useQueryClient();
-  const [linkStatuses, setLinkStatuses] = useState<LinkStatus[]>([]);
-  const [isCheckingLinks, setIsCheckingLinks] = useState(false);
 
   // Track clicks mutation
   const trackClickMutation = useMutation({
@@ -34,41 +30,10 @@ export function GameCard({ game }: GameCardProps) {
     }
   });
 
-  // Check link health on component mount
-  useEffect(() => {
-    const checkLinks = async () => {
-      setIsCheckingLinks(true);
-      try {
-        const statuses = await Promise.all(
-          game.urls.map(url => checkLinkHealth(url))
-        );
-        setLinkStatuses(statuses);
-      } catch (error) {
-        console.error("Error checking links:", error);
-      } finally {
-        setIsCheckingLinks(false);
-      }
-    };
-
-    checkLinks();
-  }, [game.urls]);
 
   const handlePlayGame = async () => {
-    // Find the first working URL, or fall back to random selection
-    let urlToUse = game.urls[0]; // Default fallback
-    
-    if (linkStatuses.length > 0) {
-      const workingLink = linkStatuses.find(status => status.status === 'working');
-      if (workingLink) {
-        urlToUse = workingLink.url;
-      } else {
-        // If no working links, use first URL that's not explicitly blocked
-        const nonBlockedLink = linkStatuses.find(status => status.status !== 'blocked');
-        if (nonBlockedLink) {
-          urlToUse = nonBlockedLink.url;
-        }
-      }
-    }
+    // Use the first URL
+    const urlToUse = game.urls[0];
 
     // Track the click
     trackClickMutation.mutate(game.id);
@@ -147,26 +112,10 @@ export function GameCard({ game }: GameCardProps) {
         <div className="flex items-center gap-3 text-xs text-muted-foreground mb-2">
           <div className="flex items-center gap-1">
             <Eye className="h-3 w-3" />
-            <span>{game.click_count || 0}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            <span>{game.urls.length} mirror{game.urls.length !== 1 ? 's' : ''}</span>
+            <span>{game.click_count || 0} play{(game.click_count || 0) !== 1 ? 's' : ''}</span>
           </div>
         </div>
 
-        {/* Link Health Status */}
-        {linkStatuses.length > 0 && (
-          <div className="text-xs space-y-1">
-            {linkStatuses.map((status, index) => (
-              <div key={index} className="flex items-center gap-2">
-                <span className={`font-medium ${getLinkStatusColor(status.status)}`}>
-                  Mirror {index + 1}: {getLinkStatusBadge(status.status)}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
       </CardContent>
       
       <CardFooter className="p-4 pt-0 flex gap-2">
