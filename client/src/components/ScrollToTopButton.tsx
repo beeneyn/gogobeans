@@ -1,9 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function ScrollToTopButton() {
   const [isVisible, setIsVisible] = useState(false);
+
+  // Memoize particle positions to prevent flicker on re-renders
+  const particlePositions = useMemo(() => 
+    Array.from({ length: 4 }).map(() => ({
+      left: `${20 + Math.random() * 60}%`,
+      top: `${20 + Math.random() * 60}%`,
+      animationDelay: `${Math.random() * 2}s`,
+      animationDuration: `${2 + Math.random()}s`
+    })), []);
 
   useEffect(() => {
     const toggleVisibility = () => {
@@ -29,16 +38,11 @@ export function ScrollToTopButton() {
     >
       {/* Animated bean particles around button */}
       <div className="absolute inset-0 pointer-events-none">
-        {Array.from({ length: 4 }).map((_, i) => (
+        {particlePositions.map((position, i) => (
           <div
             key={i}
             className="absolute w-1 h-2 bg-primary/40 rounded-full animate-float"
-            style={{
-              left: `${20 + Math.random() * 60}%`,
-              top: `${20 + Math.random() * 60}%`,
-              animationDelay: `${i * 0.5}s`,
-              animationDuration: `${2 + Math.random()}s`
-            }}
+            style={position}
           />
         ))}
       </div>

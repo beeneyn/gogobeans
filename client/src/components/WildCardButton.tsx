@@ -16,9 +16,14 @@ export function WildCardButton() {
   const { mutate: playRandomGame, isPending } = useMutation({
     mutationFn: fetchRandomGame,
     onSuccess: (game: Game) => {
+      // Defensive coding: ensure URLs array exists and has content
+      if (!game.urls || game.urls.length === 0) {
+        console.error('Game has no URLs available:', game.title);
+        return;
+      }
       // Select a random URL from the game's URLs array
       const randomUrl = game.urls[Math.floor(Math.random() * game.urls.length)];
-      window.open(randomUrl, "_blank");
+      window.open(randomUrl, "_blank", "noopener,noreferrer");
       console.log(`Playing random game: ${game.title} at ${randomUrl}`);
     },
     onError: (error) => {
@@ -36,20 +41,7 @@ export function WildCardButton() {
       data-testid="button-wild-card"
     >
       {isPending ? (
-        <div className="flex items-center gap-2">
-          <div className="flex">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div
-                key={i}
-                className="w-1 h-2 bg-primary rounded-full animate-bounce mx-0.5"
-                style={{
-                  animationDelay: `${i * 0.2}s`,
-                  animationDuration: '1s'
-                }}
-              />
-            ))}
-          </div>
-        </div>
+        <LoadingBeans size="sm" text="" />
       ) : (
         <Shuffle className="h-5 w-5" />
       )}

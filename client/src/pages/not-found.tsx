@@ -1,9 +1,27 @@
+import { useMemo } from "react";
 import { Home, Search, Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WildCardButton } from "@/components/WildCardButton";
 import backgroundImage from "@assets/image_1758233451127.png";
 
 export default function NotFound() {
+  // Memoize particle positions to prevent flicker
+  const smallParticles = useMemo(() => 
+    Array.from({ length: 15 }).map(() => ({
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      animationDelay: `${Math.random() * 5}s`,
+      animationDuration: `${3 + Math.random() * 2}s`
+    })), []);
+
+  const largeParticles = useMemo(() => 
+    Array.from({ length: 6 }).map(() => ({
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      animationDelay: `${Math.random() * 6}s`,
+      animationDuration: `${4 + Math.random() * 3}s`
+    })), []);
+
   return (
     <div 
       className="min-h-screen w-full flex items-center justify-center relative overflow-hidden"
@@ -15,30 +33,20 @@ export default function NotFound() {
     >
       {/* Animated Background Elements */}
       <div className="absolute inset-0 pointer-events-none">
-        {Array.from({ length: 15 }).map((_, i) => (
+        {smallParticles.map((particle, i) => (
           <div
             key={i}
             className="absolute w-2 h-3 bg-primary/20 rounded-full animate-float"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 5}s`,
-              animationDuration: `${3 + Math.random() * 2}s`
-            }}
+            style={particle}
           />
         ))}
         
         {/* Floating "404" beans */}
-        {Array.from({ length: 6 }).map((_, i) => (
+        {largeParticles.map((particle, i) => (
           <div
             key={`large-${i}`}
             className="absolute w-4 h-5 bg-orange-400/15 rounded-full animate-float-slow"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 6}s`,
-              animationDuration: `${4 + Math.random() * 3}s`
-            }}
+            style={particle}
           />
         ))}
       </div>
