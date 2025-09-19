@@ -37,7 +37,7 @@ export function WildCardButton() {
       disabled={isPending}
       variant="outline"
       size="lg"
-      className="gap-2 bg-primary/10 border-primary/30 hover:bg-primary/20 backdrop-blur-sm min-w-32"
+      className="gap-2 bg-gradient-to-r from-primary/50 via-orange-400/50 to-purple-500/50 bg-[length:200%_100%] animate-gradient-x border-primary/30 hover:scale-105 backdrop-blur-sm min-w-32 transition-all duration-300"
       data-testid="button-wild-card"
     >
       {isPending ? (
