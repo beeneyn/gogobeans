@@ -5,6 +5,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 import type { Game } from "@shared/schema";
 
 interface GameCardProps {
@@ -13,12 +14,24 @@ interface GameCardProps {
 
 export function GameCard({ game }: GameCardProps) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Track clicks mutation
   const trackClickMutation = useMutation({
     mutationFn: (gameId: string) => apiRequest("POST", `/api/games/${gameId}/click`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/games'] });
+      toast({
+        title: "Game launched!",
+        description: `Opening ${game.title} in a new tab`,
+      });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        title: "Failed to launch game",
+        description: "There was an issue opening the game",
+      });
     }
   });
 
@@ -27,6 +40,17 @@ export function GameCard({ game }: GameCardProps) {
     mutationFn: (gameId: string) => apiRequest("POST", `/api/games/${gameId}/favorite`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/games'] });
+      toast({
+        title: "Added to favorites!",
+        description: `${game.title} has been favorited`,
+      });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        title: "Failed to favorite",
+        description: "There was an issue adding this game to favorites",
+      });
     }
   });
 

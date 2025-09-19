@@ -53,6 +53,17 @@ export default function GameDetail() {
     mutationFn: (gameId: string) => apiRequest("POST", `/api/games/${gameId}/click`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/games', gameId] });
+      toast({
+        title: "Mirror launched!",
+        description: "Opening game in a new tab",
+      });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        title: "Failed to launch mirror",
+        description: "There was an issue opening this mirror",
+      });
     }
   });
 
@@ -61,6 +72,17 @@ export default function GameDetail() {
     mutationFn: (gameId: string) => apiRequest("POST", `/api/games/${gameId}/favorite`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/games', gameId] });
+      toast({
+        title: "Added to favorites!",
+        description: game?.title ? `${game.title} has been favorited` : "Game has been favorited",
+      });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        title: "Failed to favorite",
+        description: "There was an issue adding this game to favorites",
+      });
     }
   });
 
