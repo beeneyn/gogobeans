@@ -1,4 +1,4 @@
-import { ExternalLink, Play, Heart, Eye } from "lucide-react";
+import { ExternalLink, Play, Heart, Eye, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -113,6 +113,10 @@ export function GameCard({ game }: GameCardProps) {
           <div className="flex items-center gap-1">
             <Eye className="h-3 w-3" />
             <span>{game.click_count || 0} play{(game.click_count || 0) !== 1 ? 's' : ''}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Link2 className="h-3 w-3" />
+            <span>{game.urls.length} mirror{game.urls.length !== 1 ? 's' : ''}</span>
           </div>
         </div>
 
