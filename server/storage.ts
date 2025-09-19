@@ -1,11 +1,12 @@
-import { games, type Game, type InsertGame } from "@shared/schema";
+import { games, users, submissions, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission } from "@shared/schema";
 import { db } from "./db";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, desc } from "drizzle-orm";
 
 // modify the interface with any CRUD methods
 // you might need
 
 export interface IStorage {
+  // Games
   getGame(id: string): Promise<Game | undefined>;
   getAllGames(): Promise<Game[]>;
   getRandomGame(): Promise<Game | undefined>;
@@ -14,6 +15,24 @@ export interface IStorage {
   deleteGame(id: string): Promise<boolean>;
   incrementGameClicks(id: string): Promise<Game | undefined>;
   incrementGameFavorites(id: string): Promise<Game | undefined>;
+  
+  // Users
+  getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, user: Partial<InsertUser>): Promise<User | undefined>;
+  deleteUser(id: string): Promise<boolean>;
+  
+  // Submissions
+  getSubmission(id: string): Promise<Submission | undefined>;
+  getAllSubmissions(): Promise<Submission[]>;
+  getPendingSubmissions(): Promise<Submission[]>;
+  createSubmission(submission: InsertSubmission): Promise<Submission>;
+  updateSubmission(id: string, submission: Partial<Submission>): Promise<Submission | undefined>;
+  deleteSubmission(id: string): Promise<boolean>;
+  approveSubmission(id: string, reviewerId: string): Promise<Submission | undefined>;
+  rejectSubmission(id: string, reviewerId: string): Promise<Submission | undefined>;
 }
 
 // rewrite MemStorage to DatabaseStorage
@@ -78,6 +97,112 @@ export class DatabaseStorage implements IStorage {
       .where(eq(games.id, id))
       .returning();
     return game || undefined;
+  }
+
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  async updateUser(id: string, updateData: Partial<InsertUser>): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set(updateData)
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    const result = await db
+      .delete(users)
+      .where(eq(users.id, id))
+      .returning({ id: users.id });
+    return result.length > 0;
+  }
+
+  // Submission methods
+  async getSubmission(id: string): Promise<Submission | undefined> {
+    const [submission] = await db.select().from(submissions).where(eq(submissions.id, id));
+    return submission || undefined;
+  }
+
+  async getAllSubmissions(): Promise<Submission[]> {
+    return await db.select().from(submissions).orderBy(desc(submissions.created_at));
+  }
+
+  async getPendingSubmissions(): Promise<Submission[]> {
+    return await db.select().from(submissions).where(eq(submissions.status, 'pending')).orderBy(desc(submissions.created_at));
+  }
+
+  async createSubmission(insertSubmission: InsertSubmission): Promise<Submission> {
+    const [submission] = await db
+      .insert(submissions)
+      .values(insertSubmission)
+      .returning();
+    return submission;
+  }
+
+  async updateSubmission(id: string, updateData: Partial<Submission>): Promise<Submission | undefined> {
+    const [submission] = await db
+      .update(submissions)
+      .set(updateData)
+      .where(eq(submissions.id, id))
+      .returning();
+    return submission || undefined;
+  }
+
+  async deleteSubmission(id: string): Promise<boolean> {
+    const result = await db
+      .delete(submissions)
+      .where(eq(submissions.id, id))
+      .returning({ id: submissions.id });
+    return result.length > 0;
+  }
+
+  async approveSubmission(id: string, reviewerId: string): Promise<Submission | undefined> {
+    const [submission] = await db
+      .update(submissions)
+      .set({ 
+        status: 'approved',
+        reviewed_by: reviewerId,
+        reviewed_at: new Date()
+      })
+      .where(eq(submissions.id, id))
+      .returning();
+    return submission || undefined;
+  }
+
+  async rejectSubmission(id: string, reviewerId: string): Promise<Submission | undefined> {
+    const [submission] = await db
+      .update(submissions)
+      .set({ 
+        status: 'rejected',
+        reviewed_by: reviewerId,
+        reviewed_at: new Date()
+      })
+      .where(eq(submissions.id, id))
+      .returning();
+    return submission || undefined;
   }
 }
 

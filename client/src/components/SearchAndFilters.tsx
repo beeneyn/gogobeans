@@ -1,8 +1,11 @@
 import { useState, useMemo, useEffect } from "react";
-import { Search, Filter, X } from "lucide-react";
+import { Search, Filter, X, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Game } from "@shared/schema";
 
 interface SearchAndFiltersProps {
@@ -14,6 +17,10 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<"title" | "popular" | "favorites">("title");
+  const [minClicks, setMinClicks] = useState<number>(0);
+  const [minFavorites, setMinFavorites] = useState<number>(0);
+  const [hasScreenshot, setHasScreenshot] = useState<string>("all"); // all, with, without
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState<boolean>(false);
 
   // Extract all unique tags from games
   const availableTags = useMemo(() => {
@@ -38,7 +45,16 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
       const matchesTags = selectedTags.length === 0 || 
         selectedTags.some(tag => game.tags?.includes(tag));
 
-      return matchesSearch && matchesTags;
+      // Advanced filters
+      const matchesMinClicks = (game.click_count || 0) >= minClicks;
+      const matchesMinFavorites = (game.favorites_count || 0) >= minFavorites;
+      
+      const matchesScreenshot = 
+        hasScreenshot === "all" || 
+        (hasScreenshot === "with" && (game.screenshot || game.thumbnail)) ||
+        (hasScreenshot === "without" && !game.screenshot && !game.thumbnail);
+
+      return matchesSearch && matchesTags && matchesMinClicks && matchesMinFavorites && matchesScreenshot;
     });
 
     // Sort games
@@ -56,7 +72,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
     }
 
     return filtered;
-  }, [games, searchQuery, selectedTags, sortBy]);
+  }, [games, searchQuery, selectedTags, sortBy, minClicks, minFavorites, hasScreenshot]);
 
   // Update filtered games when they change
   useEffect(() => {
@@ -75,9 +91,23 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
     setSearchQuery("");
     setSelectedTags([]);
     setSortBy("title");
+    setMinClicks(0);
+    setMinFavorites(0);
+    setHasScreenshot("all");
   };
 
-  const hasActiveFilters = searchQuery || selectedTags.length > 0 || sortBy !== "title";
+  const hasActiveFilters = 
+    searchQuery || 
+    selectedTags.length > 0 || 
+    sortBy !== "title" || 
+    minClicks > 0 || 
+    minFavorites > 0 || 
+    hasScreenshot !== "all";
+
+  const activeAdvancedFilters = 
+    minClicks > 0 || 
+    minFavorites > 0 || 
+    hasScreenshot !== "all";
 
   return (
     <div className="space-y-4 mb-8">
@@ -85,13 +115,94 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search games..."
+          placeholder="Search games by title or description..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10"
           data-testid="input-search"
         />
       </div>
+
+      {/* Advanced Search */}
+      <Card>
+        <Collapsible open={isAdvancedOpen} onOpenChange={setIsAdvancedOpen}>
+          <CollapsibleTrigger asChild>
+            <CardHeader className="cursor-pointer hover-elevate rounded-md">
+              <CardTitle className="text-base flex items-center justify-between" data-testid="text-advanced-filters">
+                <div className="flex items-center gap-2">
+                  <Filter className="h-4 w-4" />
+                  Advanced Filters
+                  {activeAdvancedFilters && (
+                    <Badge variant="secondary" className="text-xs">Active</Badge>
+                  )}
+                </div>
+                <ChevronDown className={`h-4 w-4 transition-transform ${isAdvancedOpen ? 'rotate-180' : ''}`} />
+              </CardTitle>
+            </CardHeader>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <CardContent className="pt-0 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Minimum Clicks Filter */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Min. Clicks</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={minClicks}
+                    onChange={(e) => setMinClicks(parseInt(e.target.value) || 0)}
+                    placeholder="0"
+                    data-testid="input-min-clicks"
+                  />
+                </div>
+
+                {/* Minimum Favorites Filter */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Min. Favorites</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={minFavorites}
+                    onChange={(e) => setMinFavorites(parseInt(e.target.value) || 0)}
+                    placeholder="0"
+                    data-testid="input-min-favorites"
+                  />
+                </div>
+
+                {/* Screenshot Filter */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Visual Content</label>
+                  <Select value={hasScreenshot} onValueChange={setHasScreenshot}>
+                    <SelectTrigger data-testid="select-screenshot">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Games</SelectItem>
+                      <SelectItem value="with">With Images</SelectItem>
+                      <SelectItem value="without">No Images</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Sort By */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Sort By</label>
+                  <Select value={sortBy} onValueChange={(value: "title" | "popular" | "favorites") => setSortBy(value)}>
+                    <SelectTrigger data-testid="select-sort">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="title">Title (A-Z)</SelectItem>
+                      <SelectItem value="popular">Most Popular</SelectItem>
+                      <SelectItem value="favorites">Most Favorites</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
 
       {/* Sort and Filter Controls */}
       <div className="flex flex-wrap gap-2 sm:gap-3 items-center">

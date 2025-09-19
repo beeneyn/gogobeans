@@ -1,26 +1,48 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Shield, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import { Link } from "wouter";
 
 export function Header() {
+  const { isAdmin } = useAuth();
+  
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-4 ml-4">
-          <h1 className="text-xl font-bold text-white" data-testid="text-title">
-            gogo<span style={{ color: '#7C3626' }}>beans</span>V2
-          </h1>
+          <Link href="/">
+            <h1 className="text-xl font-bold text-white cursor-pointer hover:opacity-80 transition-opacity" data-testid="text-title">
+              gogo<span style={{ color: '#7C3626' }}>beans</span>V2
+            </h1>
+          </Link>
         </div>
         
         <div className="flex items-center gap-2">
           <Button 
             variant="outline" 
             className="gap-2"
-            onClick={() => window.open("https://forms.gle/rveATvZVZzpNvX9Q9", "_blank")}
+            asChild
             data-testid="button-submit-game"
           >
-            <ExternalLink className="h-4 w-4" />
-            Submit Game Website
+            <Link href="/submit">
+              <Plus className="h-4 w-4" />
+              Submit Game
+            </Link>
           </Button>
+          
+          {isAdmin && (
+            <Button 
+              variant="outline" 
+              className="gap-2"
+              asChild
+              data-testid="button-admin-panel"
+            >
+              <Link href="/admin">
+                <Shield className="h-4 w-4" />
+                Admin
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
     </header>

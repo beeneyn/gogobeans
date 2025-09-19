@@ -1,10 +1,144 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertGameSchema } from "@shared/schema";
+import { insertGameSchema, insertUserSchema, insertSubmissionSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
+import bcrypt from "bcrypt";
+import { z } from "zod";
+
+// Extend Request type to include session
+interface AuthenticatedRequest extends Request {
+  session: any;
+}
+
+// Middleware for admin authentication
+const requireAdmin = async (req: AuthenticatedRequest, res: any, next: any) => {
+  if (!req.session?.user?.is_admin) {
+    return res.status(403).json({ error: "Admin access required" });
+  }
+  next();
+};
+
+// Login schema
+const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+// Register schema  
+const registerSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  adminKey: z.string().optional(),
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication routes
+  
+  // POST /api/auth/register - Register a new user
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const result = registerSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const { username, email, password, adminKey } = result.data;
+
+      // Check if username already exists
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ error: "Username already exists" });
+      }
+
+      // Check if email already exists
+      const existingEmail = await storage.getUserByEmail(email);
+      if (existingEmail) {
+        return res.status(400).json({ error: "Email already exists" });
+      }
+
+      // Hash password
+      const password_hash = await bcrypt.hash(password, 10);
+      
+      // Check if admin key is provided and valid (simple key for now)
+      const is_admin = adminKey === process.env.ADMIN_KEY || adminKey === "gogobeans-admin-2024";
+
+      const user = await storage.createUser({
+        username,
+        email,
+        password_hash,
+        is_admin,
+      });
+
+      // Don't return password hash
+      const { password_hash: _, ...safeUser } = user;
+      res.status(201).json({ user: safeUser });
+    } catch (error) {
+      console.error("Error registering user:", error);
+      res.status(500).json({ error: "Failed to register user" });
+    }
+  });
+
+  // POST /api/auth/login - Login user
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const result = loginSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const { username, password } = result.data;
+
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      const passwordMatch = await bcrypt.compare(password, user.password_hash);
+      if (!passwordMatch) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      // Store user in session
+      (req as AuthenticatedRequest).session.user = {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        is_admin: user.is_admin,
+      };
+
+      const { password_hash: _, ...safeUser } = user;
+      res.json({ user: safeUser });
+    } catch (error) {
+      console.error("Error logging in:", error);
+      res.status(500).json({ error: "Failed to login" });
+    }
+  });
+
+  // POST /api/auth/logout - Logout user
+  app.post("/api/auth/logout", (req, res) => {
+    (req as AuthenticatedRequest).session?.destroy((err: any) => {
+      if (err) {
+        return res.status(500).json({ error: "Failed to logout" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  // GET /api/auth/me - Get current user
+  app.get("/api/auth/me", (req, res) => {
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.session?.user) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    res.json({ user: authReq.session.user });
+  });
+
   // Games API routes
   
   // GET /api/games - Get all games
@@ -210,6 +344,252 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error seeding games:", error);
       res.status(500).json({ error: "Failed to seed games" });
+    }
+  });
+
+  // Submission routes
+  
+  // POST /api/submissions - Submit a new game
+  app.post("/api/submissions", async (req, res) => {
+    try {
+      const result = insertSubmissionSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const submission = await storage.createSubmission(result.data);
+      res.status(201).json(submission);
+    } catch (error) {
+      console.error("Error creating submission:", error);
+      res.status(500).json({ error: "Failed to create submission" });
+    }
+  });
+
+  // Admin routes (require admin authentication)
+  
+  // GET /api/admin/submissions - Get all submissions (admin only)
+  app.get("/api/admin/submissions", requireAdmin, async (req, res) => {
+    try {
+      const submissions = await storage.getAllSubmissions();
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error fetching submissions:", error);
+      res.status(500).json({ error: "Failed to fetch submissions" });
+    }
+  });
+
+  // GET /api/admin/submissions/pending - Get pending submissions (admin only)
+  app.get("/api/admin/submissions/pending", requireAdmin, async (req, res) => {
+    try {
+      const submissions = await storage.getPendingSubmissions();
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error fetching pending submissions:", error);
+      res.status(500).json({ error: "Failed to fetch pending submissions" });
+    }
+  });
+
+  // POST /api/admin/submissions/:id/approve - Approve submission (admin only)
+  app.post("/api/admin/submissions/:id/approve", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const reviewerId = (req as AuthenticatedRequest).session.user.id;
+      
+      const submission = await storage.getSubmission(id);
+      if (!submission) {
+        return res.status(404).json({ error: "Submission not found" });
+      }
+
+      // Approve submission and convert to game
+      const approvedSubmission = await storage.approveSubmission(id, reviewerId);
+      if (!approvedSubmission) {
+        return res.status(500).json({ error: "Failed to approve submission" });
+      }
+
+      // Create game from submission
+      const gameData = {
+        title: submission.title,
+        urls: submission.urls,
+        description: submission.description,
+        thumbnail: submission.thumbnail,
+        screenshot: submission.screenshot,
+        tags: submission.tags || [],
+      };
+
+      const game = await storage.createGame(gameData);
+      
+      res.json({ submission: approvedSubmission, game });
+    } catch (error) {
+      console.error("Error approving submission:", error);
+      res.status(500).json({ error: "Failed to approve submission" });
+    }
+  });
+
+  // POST /api/admin/submissions/:id/reject - Reject submission (admin only)
+  app.post("/api/admin/submissions/:id/reject", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const reviewerId = (req as AuthenticatedRequest).session.user.id;
+      
+      const submission = await storage.getSubmission(id);
+      if (!submission) {
+        return res.status(404).json({ error: "Submission not found" });
+      }
+
+      const rejectedSubmission = await storage.rejectSubmission(id, reviewerId);
+      if (!rejectedSubmission) {
+        return res.status(500).json({ error: "Failed to reject submission" });
+      }
+      
+      res.json(rejectedSubmission);
+    } catch (error) {
+      console.error("Error rejecting submission:", error);
+      res.status(500).json({ error: "Failed to reject submission" });
+    }
+  });
+
+  // DELETE /api/admin/games/:id - Delete game (admin only)  
+  app.delete("/api/admin/games/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteGame(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting game:", error);
+      res.status(500).json({ error: "Failed to delete game" });
+    }
+  });
+
+  // PATCH /api/admin/games/:id - Update game (admin only)
+  app.patch("/api/admin/games/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updateSchema = insertGameSchema.partial().strict();
+      const result = updateSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      if (Object.keys(result.data).length === 0) {
+        return res.status(400).json({ error: "No fields to update" });
+      }
+
+      const existingGame = await storage.getGame(id);
+      if (!existingGame) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+
+      const game = await storage.updateGame(id, result.data);
+      
+      if (!game) {
+        return res.status(500).json({ error: "Failed to update game" });
+      }
+      
+      res.json(game);
+    } catch (error) {
+      console.error("Error updating game:", error);
+      res.status(500).json({ error: "Failed to update game" });
+    }
+  });
+
+  // Developer API routes (public read-only access)
+  
+  // GET /api/public/games - Public games API for developers
+  app.get("/api/public/games", async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
+      const search = req.query.search as string;
+      const tags = req.query.tags as string;
+      const sortBy = req.query.sortBy as string || 'title';
+
+      const games = await storage.getAllGames();
+      
+      // Filter games
+      let filteredGames = games;
+      
+      if (search) {
+        const searchLower = search.toLowerCase();
+        filteredGames = filteredGames.filter(game => 
+          game.title.toLowerCase().includes(searchLower) ||
+          game.description?.toLowerCase().includes(searchLower)
+        );
+      }
+      
+      if (tags) {
+        const tagList = tags.split(',').map(tag => tag.trim());
+        filteredGames = filteredGames.filter(game =>
+          tagList.some(tag => game.tags?.includes(tag))
+        );
+      }
+      
+      // Sort games
+      switch (sortBy) {
+        case 'popular':
+          filteredGames.sort((a, b) => (b.click_count || 0) - (a.click_count || 0));
+          break;
+        case 'favorites':
+          filteredGames.sort((a, b) => (b.favorites_count || 0) - (a.favorites_count || 0));
+          break;
+        case 'title':
+        default:
+          filteredGames.sort((a, b) => a.title.localeCompare(b.title));
+          break;
+      }
+      
+      // Paginate
+      const startIndex = (page - 1) * limit;
+      const endIndex = startIndex + limit;
+      const paginatedGames = filteredGames.slice(startIndex, endIndex);
+      
+      res.json({
+        games: paginatedGames,
+        pagination: {
+          page,
+          limit,
+          total: filteredGames.length,
+          totalPages: Math.ceil(filteredGames.length / limit),
+          hasNext: endIndex < filteredGames.length,
+          hasPrev: page > 1,
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching public games:", error);
+      res.status(500).json({ error: "Failed to fetch games" });
+    }
+  });
+
+  // GET /api/public/stats - Public statistics API
+  app.get("/api/public/stats", async (req, res) => {
+    try {
+      const games = await storage.getAllGames();
+      const submissions = await storage.getAllSubmissions();
+      
+      const stats = {
+        totalGames: games.length,
+        totalClicks: games.reduce((sum, game) => sum + (game.click_count || 0), 0),
+        totalFavorites: games.reduce((sum, game) => sum + (game.favorites_count || 0), 0),
+        totalSubmissions: submissions.length,
+        pendingSubmissions: submissions.filter(s => s.status === 'pending').length,
+        mostPopularGame: games.reduce((max, game) => 
+          (game.click_count || 0) > (max.click_count || 0) ? game : max, games[0]
+        ),
+        tags: Array.from(new Set(games.flatMap(game => game.tags || []))).sort(),
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
     }
   });
 
