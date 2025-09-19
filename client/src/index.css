@@ -348,17 +348,35 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
 
-  /* Gradient animation for wild card button */
-  @keyframes gradient-x {
-    0%, 100% {
+  /* Rainbow gradient animation for wild card button */
+  @keyframes gradient-rainbow {
+    0% {
       background-position: 0% 50%;
     }
-    50% {
+    14.3% {
+      background-position: 14.3% 50%;
+    }
+    28.6% {
+      background-position: 28.6% 50%;
+    }
+    42.9% {
+      background-position: 42.9% 50%;
+    }
+    57.1% {
+      background-position: 57.1% 50%;
+    }
+    71.4% {
+      background-position: 71.4% 50%;
+    }
+    85.7% {
+      background-position: 85.7% 50%;
+    }
+    100% {
       background-position: 100% 50%;
     }
   }
   
-  .animate-gradient-x {
-    animation: gradient-x 3s ease-in-out infinite;
+  .animate-gradient-rainbow {
+    animation: gradient-rainbow 4s linear infinite;
   }
 }
