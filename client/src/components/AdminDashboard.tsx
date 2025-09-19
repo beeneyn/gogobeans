@@ -36,7 +36,7 @@ export function AdminDashboard() {
   const { data: submissions = [], refetch: refetchSubmissions } = useQuery<Submission[]>({
     queryKey: ['/api/admin/submissions'],
     queryFn: async () => {
-      const response = await apiRequest('/api/admin/submissions');
+      const response = await apiRequest('GET', '/api/admin/submissions');
       if (!response.ok) throw new Error('Failed to fetch submissions');
       return response.json();
     },
@@ -45,7 +45,7 @@ export function AdminDashboard() {
   const { data: pendingSubmissions = [] } = useQuery<Submission[]>({
     queryKey: ['/api/admin/submissions/pending'],
     queryFn: async () => {
-      const response = await apiRequest('/api/admin/submissions/pending');
+      const response = await apiRequest('GET', '/api/admin/submissions/pending');
       if (!response.ok) throw new Error('Failed to fetch pending submissions');
       return response.json();
     },
@@ -54,9 +54,7 @@ export function AdminDashboard() {
   // Mutations
   const approveSubmissionMutation = useMutation({
     mutationFn: async (submissionId: string) => {
-      const response = await apiRequest(`/api/admin/submissions/${submissionId}/approve`, {
-        method: 'POST',
-      });
+      const response = await apiRequest('POST', `/api/admin/submissions/${submissionId}/approve`);
       if (!response.ok) throw new Error('Failed to approve submission');
       return response.json();
     },
@@ -77,9 +75,7 @@ export function AdminDashboard() {
 
   const rejectSubmissionMutation = useMutation({
     mutationFn: async (submissionId: string) => {
-      const response = await apiRequest(`/api/admin/submissions/${submissionId}/reject`, {
-        method: 'POST',
-      });
+      const response = await apiRequest('POST', `/api/admin/submissions/${submissionId}/reject`);
       if (!response.ok) throw new Error('Failed to reject submission');
       return response.json();
     },
@@ -99,9 +95,7 @@ export function AdminDashboard() {
 
   const deleteGameMutation = useMutation({
     mutationFn: async (gameId: string) => {
-      const response = await apiRequest(`/api/admin/games/${gameId}`, {
-        method: 'DELETE',
-      });
+      const response = await apiRequest('DELETE', `/api/admin/games/${gameId}`);
       if (!response.ok) throw new Error('Failed to delete game');
     },
     onSuccess: () => {
@@ -123,11 +117,7 @@ export function AdminDashboard() {
       const thumbnailUrl = generateThumbnailUrl(gameUrl);
       
       // Update game with thumbnail URL
-      const response = await apiRequest(`/api/admin/games/${gameId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ thumbnail: thumbnailUrl }),
-      });
+      const response = await apiRequest('PATCH', `/api/admin/games/${gameId}`, { thumbnail: thumbnailUrl });
       
       if (!response.ok) throw new Error('Failed to update game with thumbnail');
       return response.json();
