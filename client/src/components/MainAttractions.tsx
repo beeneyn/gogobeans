@@ -15,7 +15,8 @@ export function MainAttractions() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <div className="flex justify-center">
+          <div className="grid md:grid-cols-2 gap-8 max-w-4xl w-full">
           {/* Eaglercraft Port */}
           <Card className="border-primary/20 hover-elevate">
             <CardContent className="p-8 text-center">
@@ -68,6 +69,7 @@ export function MainAttractions() {
               </Button>
             </CardContent>
           </Card>
+          </div>
         </div>
       </div>
     </section>
