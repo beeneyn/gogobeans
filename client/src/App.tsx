@@ -8,6 +8,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Home from "@/pages/Home";
 import Submit from "@/pages/Submit";
 import Admin from "@/pages/Admin";
+import GameDetail from "@/pages/GameDetail";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/submit" component={Submit} />
       <Route path="/admin" component={Admin} />
+      <Route path="/game/:id" component={GameDetail} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,4 +1,4 @@
-import { games, users, submissions, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission } from "@shared/schema";
+import { games, users, submissions, reviews, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission, type Review, type InsertReview } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, desc } from "drizzle-orm";
 
@@ -33,6 +33,12 @@ export interface IStorage {
   deleteSubmission(id: string): Promise<boolean>;
   approveSubmission(id: string, reviewerId: string): Promise<Submission | undefined>;
   rejectSubmission(id: string, reviewerId: string): Promise<Submission | undefined>;
+
+  // Reviews
+  getReview(id: string): Promise<Review | undefined>;
+  getGameReviews(gameId: string): Promise<Review[]>;
+  createReview(review: InsertReview): Promise<Review>;
+  deleteReview(id: string): Promise<boolean>;
 }
 
 // rewrite MemStorage to DatabaseStorage
@@ -203,6 +209,37 @@ export class DatabaseStorage implements IStorage {
       .where(eq(submissions.id, id))
       .returning();
     return submission || undefined;
+  }
+
+  // Reviews
+  async getReview(id: string): Promise<Review | undefined> {
+    const [review] = await db.select().from(reviews).where(eq(reviews.id, id));
+    return review || undefined;
+  }
+
+  async getGameReviews(gameId: string): Promise<Review[]> {
+    const gameReviews = await db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.game_id, gameId))
+      .orderBy(desc(reviews.created_at));
+    return gameReviews;
+  }
+
+  async createReview(insertReview: InsertReview): Promise<Review> {
+    const [review] = await db
+      .insert(reviews)
+      .values(insertReview)
+      .returning();
+    return review;
+  }
+
+  async deleteReview(id: string): Promise<boolean> {
+    const result = await db
+      .delete(reviews)
+      .where(eq(reviews.id, id))
+      .returning({ id: reviews.id });
+    return result.length > 0;
   }
 }
 

@@ -368,7 +368,7 @@ export default function GameDetail() {
                               </div>
                               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <Clock className="w-3 h-3" />
-                                {formatDate(review.created_at)}
+                                {formatDate(review.created_at.toString())}
                               </div>
                             </div>
                           </div>

@@ -1,7 +1,7 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertGameSchema, insertUserSchema, insertSubmissionSchema } from "@shared/schema";
+import { insertGameSchema, insertUserSchema, insertSubmissionSchema, insertReviewSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -301,6 +301,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error tracking game favorite:", error);
       res.status(500).json({ error: "Failed to track favorite" });
+    }
+  });
+
+  // GET /api/games/:id/reviews - Get reviews for a specific game
+  app.get("/api/games/:id/reviews", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if game exists first
+      const existingGame = await storage.getGame(id);
+      if (!existingGame) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      
+      const reviews = await storage.getGameReviews(id);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching game reviews:", error);
+      res.status(500).json({ error: "Failed to fetch reviews" });
+    }
+  });
+
+  // POST /api/games/:id/reviews - Submit a review for a game
+  app.post("/api/games/:id/reviews", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if game exists first
+      const existingGame = await storage.getGame(id);
+      if (!existingGame) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      
+      // Validate review data
+      const result = insertReviewSchema.safeParse({ ...req.body, game_id: id });
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const review = await storage.createReview(result.data);
+      res.status(201).json(review);
+    } catch (error) {
+      console.error("Error creating review:", error);
+      res.status(500).json({ error: "Failed to create review" });
     }
   });
 

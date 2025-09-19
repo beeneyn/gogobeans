@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { checkLinkHealth, getLinkStatusColor, getLinkStatusBadge, type LinkStatus } from "@/utils/linkHealthChecker";
 import { apiRequest } from "@/lib/queryClient";
+import { Link } from "wouter";
 import type { Game } from "@shared/schema";
 
 interface GameCardProps {
@@ -83,26 +84,30 @@ export function GameCard({ game }: GameCardProps) {
 
   return (
     <Card className="overflow-hidden game-card-hover" data-testid={`card-game-${game.id}`}>
-      <CardHeader className="p-0">
-        <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
-          {(game.screenshot ?? game.thumbnail) ? (
-            <img 
-              src={game.screenshot ?? game.thumbnail ?? ""} 
-              alt={game.title}
-              className="w-full h-full object-cover game-card-image"
-              data-testid={`img-screenshot-${game.id}`}
-            />
-          ) : (
-            <Play className="h-12 w-12 text-muted-foreground game-card-image" />
-          )}
-        </div>
-      </CardHeader>
+      <Link href={`/game/${game.id}`}>
+        <CardHeader className="p-0 cursor-pointer">
+          <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
+            {(game.screenshot ?? game.thumbnail) ? (
+              <img 
+                src={game.screenshot ?? game.thumbnail ?? ""} 
+                alt={game.title}
+                className="w-full h-full object-cover game-card-image hover:scale-105 transition-transform duration-200"
+                data-testid={`img-screenshot-${game.id}`}
+              />
+            ) : (
+              <Play className="h-12 w-12 text-muted-foreground game-card-image" />
+            )}
+          </div>
+        </CardHeader>
+      </Link>
       
       <CardContent className="p-4">
         <div className="flex justify-between items-start mb-2">
-          <h3 className="font-semibold text-lg" data-testid={`text-title-${game.id}`}>
-            {game.title}
-          </h3>
+          <Link href={`/game/${game.id}`} className="flex-1">
+            <h3 className="font-semibold text-lg hover:text-primary cursor-pointer" data-testid={`text-title-${game.id}`}>
+              {game.title}
+            </h3>
+          </Link>
           <Button
             variant="ghost"
             size="sm"
@@ -164,14 +169,25 @@ export function GameCard({ game }: GameCardProps) {
         )}
       </CardContent>
       
-      <CardFooter className="p-4 pt-0">
+      <CardFooter className="p-4 pt-0 flex gap-2">
+        <Button 
+          asChild
+          variant="outline"
+          className="flex-1 gap-2"
+          data-testid={`button-view-${game.id}`}
+        >
+          <Link href={`/game/${game.id}`}>
+            <Eye className="h-4 w-4" />
+            View Details
+          </Link>
+        </Button>
         <Button 
           onClick={handlePlayGame}
-          className="w-full gap-2 game-card-button"
+          className="flex-1 gap-2 game-card-button"
           data-testid={`button-play-${game.id}`}
         >
           <ExternalLink className="h-4 w-4" />
-          Play Game
+          Play Now
         </Button>
       </CardFooter>
     </Card>
