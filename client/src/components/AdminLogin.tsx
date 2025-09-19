@@ -51,7 +51,7 @@ export function AdminLogin() {
         registerData.username, 
         registerData.email, 
         registerData.password, 
-        registerData.adminKey || undefined
+        registerData.adminKey
       );
       toast({
         title: "Registration successful",
@@ -166,13 +166,14 @@ export function AdminLogin() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="admin-key">Admin Key (Optional)</Label>
+                  <Label htmlFor="admin-key">Admin Key</Label>
                   <Input
                     id="admin-key"
                     type="password"
-                    placeholder="Enter admin key to become admin"
+                    placeholder="Enter admin key to register"
                     value={registerData.adminKey}
                     onChange={(e) => setRegisterData({ ...registerData, adminKey: e.target.value })}
+                    required
                     data-testid="input-admin-key"
                   />
                 </div>
