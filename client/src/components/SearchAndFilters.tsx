@@ -16,7 +16,7 @@ interface SearchAndFiltersProps {
 export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<"title" | "popular" | "favorites">("title");
+  const [sortBy, setSortBy] = useState<"title" | "popular" | "favorites" | "mirrors">("title");
   const [minClicks, setMinClicks] = useState<number>(0);
   const [minFavorites, setMinFavorites] = useState<number>(0);
   const [hasScreenshot, setHasScreenshot] = useState<"all" | "with" | "without">("all");
@@ -64,6 +64,9 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
         break;
       case "favorites":
         filtered.sort((a, b) => (b.favorites_count || 0) - (a.favorites_count || 0));
+        break;
+      case "mirrors":
+        filtered.sort((a, b) => (b.urls?.length || 0) - (a.urls?.length || 0));
         break;
       case "title":
       default:
@@ -187,7 +190,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                 {/* Sort By */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Sort By</label>
-                  <Select value={sortBy} onValueChange={(value: "title" | "popular" | "favorites") => setSortBy(value)}>
+                  <Select value={sortBy} onValueChange={(value: "title" | "popular" | "favorites" | "mirrors") => setSortBy(value)}>
                     <SelectTrigger data-testid="select-sort">
                       <SelectValue />
                     </SelectTrigger>
@@ -195,6 +198,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                       <SelectItem value="title">Title (A-Z)</SelectItem>
                       <SelectItem value="popular">Most Popular</SelectItem>
                       <SelectItem value="favorites">Most Favorites</SelectItem>
+                      <SelectItem value="mirrors">Most Mirrors</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -238,6 +242,16 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
             className="text-xs sm:text-sm"
           >
             Most Loved
+          </Button>
+          
+          <Button
+            variant={sortBy === "mirrors" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSortBy("mirrors")}
+            data-testid="button-sort-mirrors"
+            className="text-xs sm:text-sm"
+          >
+            Most Mirrors
           </Button>
         </div>
 
