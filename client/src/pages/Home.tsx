@@ -1,7 +1,10 @@
+import { useState, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { MainAttractions } from "@/components/MainAttractions";
 import { GameGrid } from "@/components/GameGrid";
+import { SearchAndFilters } from "@/components/SearchAndFilters";
+import { PopularGames } from "@/components/PopularGames";
 import { Footer } from "@/components/Footer";
 import { useQuery } from "@tanstack/react-query";
 import type { Game } from "@shared/schema";
@@ -10,12 +13,20 @@ export default function Home() {
   const { data: games = [], isLoading, error } = useQuery<Game[]>({
     queryKey: ['/api/games'],
   });
+  
+  const [filteredGames, setFilteredGames] = useState<Game[]>(games);
+
+  // Update filtered games when original games data changes
+  useEffect(() => {
+    setFilteredGames(games);
+  }, [games]);
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <Hero />
       <MainAttractions />
+      <PopularGames />
       
       <main className="py-16" id="games-section">
         <div className="container">
@@ -44,7 +55,13 @@ export default function Home() {
                   <div className="text-muted-foreground">No game websites found. Be the first to submit one!</div>
                 </div>
               ) : (
-                <GameGrid games={games} />
+                <>
+                  <SearchAndFilters 
+                    games={games} 
+                    onFilteredGames={setFilteredGames}
+                  />
+                  <GameGrid games={filteredGames} />
+                </>
               )}
             </div>
           </div>

@@ -122,6 +122,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // POST /api/games/:id/click - Track a game click
+  app.post("/api/games/:id/click", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if game exists first
+      const existingGame = await storage.getGame(id);
+      if (!existingGame) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      
+      const updatedGame = await storage.incrementGameClicks(id);
+      
+      if (!updatedGame) {
+        return res.status(500).json({ error: "Failed to track click" });
+      }
+      
+      res.json({ success: true, click_count: updatedGame.click_count });
+    } catch (error) {
+      console.error("Error tracking game click:", error);
+      res.status(500).json({ error: "Failed to track click" });
+    }
+  });
+
+  // POST /api/games/:id/favorite - Track a favorite
+  app.post("/api/games/:id/favorite", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if game exists first
+      const existingGame = await storage.getGame(id);
+      if (!existingGame) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      
+      const updatedGame = await storage.incrementGameFavorites(id);
+      
+      if (!updatedGame) {
+        return res.status(500).json({ error: "Failed to track favorite" });
+      }
+      
+      res.json({ success: true, favorites_count: updatedGame.favorites_count });
+    } catch (error) {
+      console.error("Error tracking game favorite:", error);
+      res.status(500).json({ error: "Failed to track favorite" });
+    }
+  });
+
   // Add some sample data if the database is empty
   app.post("/api/games/seed", async (req, res) => {
     try {

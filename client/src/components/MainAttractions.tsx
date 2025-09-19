@@ -16,7 +16,7 @@ export function MainAttractions() {
         </div>
 
         <div className="flex justify-center">
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl w-full">
+          <div className="grid sm:grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 max-w-4xl w-full px-4 sm:px-0">
           {/* Eaglercraft Port */}
           <Card className="border-primary/20 hover-elevate">
             <CardContent className="p-8 text-center">
@@ -33,7 +33,7 @@ export function MainAttractions() {
                 </p>
               </div>
               <Button 
-                className="gap-2"
+                className="gap-2 bg-[#7C3626] border-[#5c281d] text-white hover:bg-[#5c281d] dark:bg-[#7C3626] dark:border-[#5c281d] dark:text-white dark:hover:bg-[#5c281d]"
                 onClick={() => window.open("http://gogocrafts.vercel.app", "_blank")}
                 data-testid="button-eaglercraft"
               >
@@ -59,8 +59,7 @@ export function MainAttractions() {
                 </p>
               </div>
               <Button 
-                variant="outline"
-                className="gap-2"
+                className="gap-2 bg-[#7C3626] border-[#5c281d] text-white hover:bg-[#5c281d] dark:bg-[#7C3626] dark:border-[#5c281d] dark:text-white dark:hover:bg-[#5c281d]"
                 onClick={() => window.open("https://docs.google.com/document/d/1R_VcZCHqxnSeoyhP0PSOGCYKs0kUhIcbvwRBQb5-bDo/edit", "_blank")}
                 data-testid="button-chatroom"
               >
