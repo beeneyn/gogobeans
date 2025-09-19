@@ -17,9 +17,11 @@ import {
   LogOut,
   Trash2,
   Edit,
-  ExternalLink
+  ExternalLink,
+  Camera
 } from "lucide-react";
 import type { Game, Submission } from "@shared/schema";
+import { captureScreenshot, generateThumbnailUrl } from "@/utils/screenshotCapture";
 
 export function AdminDashboard() {
   const { user, logout } = useAuth();
@@ -110,6 +112,37 @@ export function AdminDashboard() {
       toast({ 
         title: "Error", 
         description: error instanceof Error ? error.message : "Failed to delete game",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const captureScreenshotMutation = useMutation({
+    mutationFn: async ({ gameId, gameUrl }: { gameId: string; gameUrl: string }) => {
+      // Generate thumbnail URL using screenshot service
+      const thumbnailUrl = generateThumbnailUrl(gameUrl);
+      
+      // Update game with thumbnail URL
+      const response = await apiRequest(`/api/admin/games/${gameId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ thumbnail: thumbnailUrl }),
+      });
+      
+      if (!response.ok) throw new Error('Failed to update game with thumbnail');
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchGames();
+      toast({ 
+        title: "Success", 
+        description: "Thumbnail generated and saved successfully!" 
+      });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Error", 
+        description: error instanceof Error ? error.message : "Failed to generate thumbnail",
         variant: "destructive" 
       });
     },
@@ -381,6 +414,21 @@ export function AdminDashboard() {
                             </div>
                           </div>
                           <div className="flex gap-2">
+                            {!game.thumbnail && !game.screenshot && (
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => captureScreenshotMutation.mutate({ 
+                                  gameId: game.id, 
+                                  gameUrl: game.urls[0] 
+                                })}
+                                disabled={captureScreenshotMutation.isPending}
+                                data-testid={`button-screenshot-${game.id}`}
+                                title="Generate thumbnail from website"
+                              >
+                                <Camera className="w-4 h-4" />
+                              </Button>
+                            )}
                             <Button 
                               size="sm" 
                               variant="outline"
