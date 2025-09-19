@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -6,11 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Star, ExternalLink, Heart, Eye, ArrowLeft, MessageCircle, Clock } from "lucide-react";
+import { Star, ExternalLink, Heart, Eye, ArrowLeft, MessageCircle, Clock, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { checkLinkHealth, getLinkStatusColor, getLinkStatusBadge, type LinkStatus } from "@/utils/linkHealthChecker";
 import type { Game, Review } from "@shared/schema";
 
 export default function GameDetail() {
@@ -22,6 +23,8 @@ export default function GameDetail() {
   const [reviewName, setReviewName] = useState("");
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
+  const [mirrorStatuses, setMirrorStatuses] = useState<LinkStatus[]>([]);
+  const [isCheckingMirrors, setIsCheckingMirrors] = useState(false);
 
   // Fetch game details
   const { data: game, isLoading: gameLoading } = useQuery<Game>({
@@ -87,6 +90,27 @@ export default function GameDetail() {
     }
   });
 
+  // Check mirror health when game loads
+  useEffect(() => {
+    if (!game?.urls?.length) return;
+
+    const checkMirrors = async () => {
+      setIsCheckingMirrors(true);
+      try {
+        const statuses = await Promise.all(
+          game.urls.map(url => checkLinkHealth(url))
+        );
+        setMirrorStatuses(statuses);
+      } catch (error) {
+        console.error('Error checking mirror health:', error);
+      } finally {
+        setIsCheckingMirrors(false);
+      }
+    };
+
+    checkMirrors();
+  }, [game?.urls]);
+
   const handlePlayGame = (url: string) => {
     trackClickMutation.mutate(gameId!);
     window.open(url, "_blank");
@@ -124,6 +148,17 @@ export default function GameDetail() {
         className={`${size} ${i < rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`}
       />
     ));
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'working':
+        return <CheckCircle className="w-4 h-4 text-green-500" />;
+      case 'blocked':
+        return <XCircle className="w-4 h-4 text-red-500" />;
+      default:
+        return <AlertTriangle className="w-4 h-4 text-yellow-500" />;
+    }
   };
 
   const averageRating = reviews.length > 0 
@@ -274,113 +309,66 @@ export default function GameDetail() {
                       </div>
                     )}
 
-                    {/* Play Buttons / Mirrors */}
+                    {/* Mirrors with Health Status */}
                     <div>
                       <h3 className="font-semibold mb-3">
-                        Play Game {game.urls.length > 1 && `(${game.urls.length} mirrors)`}
+                        Available Mirrors {game.urls.length > 1 && `(${game.urls.length} total)`}
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {game.urls.map((url, index) => (
-                          <Button
-                            key={index}
-                            onClick={() => handlePlayGame(url)}
-                            className="w-full justify-center gap-2"
-                            data-testid={`button-play-mirror-${index}`}
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                            Play Game {game.urls.length > 1 && `(Mirror ${index + 1})`}
-                          </Button>
-                        ))}
-                      </div>
+                      {isCheckingMirrors ? (
+                        <div className="text-center py-4 text-muted-foreground">
+                          Checking mirror health...
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {game.urls.map((url, index) => {
+                            const status = mirrorStatuses[index];
+                            const isWorking = status?.status === 'working';
+                            
+                            return (
+                              <div
+                                key={index}
+                                className="flex items-center justify-between p-3 border rounded-lg"
+                                data-testid={`mirror-${index}`}
+                              >
+                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    {status ? getStatusIcon(status.status) : (
+                                      <AlertTriangle className="w-4 h-4 text-gray-400" />
+                                    )}
+                                    <span className="font-medium">Mirror {index + 1}</span>
+                                  </div>
+                                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                                    <Badge 
+                                      variant={isWorking ? "default" : "secondary"}
+                                      className={`${getLinkStatusColor(status?.status || 'unknown')} text-xs`}
+                                    >
+                                      {getLinkStatusBadge(status?.status || 'unknown')}
+                                    </Badge>
+                                    <span className="text-xs text-muted-foreground truncate">
+                                      {new URL(url).hostname}
+                                    </span>
+                                  </div>
+                                </div>
+                                <Button
+                                  onClick={() => handlePlayGame(url)}
+                                  size="sm"
+                                  variant={isWorking ? "default" : "outline"}
+                                  className="gap-2"
+                                  data-testid={`button-play-mirror-${index}`}
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                  Play
+                                </Button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </CardContent>
               </Card>
               
-              {/* Reviews Section */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Reviews & Ratings</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* Review Form */}
-                  <form onSubmit={handleSubmitReview} className="space-y-4">
-                    <div>
-                      <label className="text-sm font-medium mb-2 block">Write a Review</label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input
-                          placeholder="Your name"
-                          value={reviewName}
-                          onChange={(e) => setReviewName(e.target.value)}
-                          data-testid="input-review-name"
-                        />
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium">Rating</label>
-                          <div className="flex gap-1">
-                            {Array.from({ length: 5 }, (_, i) => (
-                              <button
-                                key={i}
-                                type="button"
-                                onClick={() => setReviewRating(i + 1)}
-                                data-testid={`button-rating-${i + 1}`}
-                              >
-                                <Star
-                                  className={`w-6 h-6 cursor-pointer ${
-                                    i < reviewRating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
-                                  }`}
-                                />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <Textarea
-                      placeholder="Share your thoughts about this game... (optional)"
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      className="min-h-[100px]"
-                      data-testid="textarea-review-comment"
-                    />
-                    <Button 
-                      type="submit" 
-                      disabled={submitReviewMutation.isPending}
-                      data-testid="button-submit-review"
-                    >
-                      {submitReviewMutation.isPending ? "Submitting..." : "Submit Review"}
-                    </Button>
-                  </form>
-
-                  {/* Existing Reviews */}
-                  <div className="space-y-4">
-                    {reviews.length === 0 ? (
-                      <p className="text-center text-muted-foreground py-8">
-                        No reviews yet. Be the first to review this game!
-                      </p>
-                    ) : (
-                      reviews.map((review) => (
-                        <div key={review.id} className="border rounded-lg p-4" data-testid={`review-${review.id}`}>
-                          <div className="flex items-start justify-between mb-2">
-                            <div>
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="font-medium">{review.reviewer_name}</span>
-                                <div className="flex">{renderStars(review.rating, "w-3 h-3")}</div>
-                              </div>
-                              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <Clock className="w-3 h-3" />
-                                {formatDate(review.created_at.toString())}
-                              </div>
-                            </div>
-                          </div>
-                          {review.comment && (
-                            <p className="text-muted-foreground mt-2">{review.comment}</p>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
             </div>
 
             {/* Sidebar */}
@@ -415,6 +403,94 @@ export default function GameDetail() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Available Mirrors</span>
                     <span className="font-semibold">{game.urls.length}</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Reviews Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Reviews & Ratings</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Review Form */}
+                  <form onSubmit={handleSubmitReview} className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Write a Review</label>
+                      <Input
+                        placeholder="Your name"
+                        value={reviewName}
+                        onChange={(e) => setReviewName(e.target.value)}
+                        className="mb-3"
+                        data-testid="input-review-name"
+                      />
+                      <div className="space-y-2 mb-3">
+                        <label className="text-sm font-medium">Rating</label>
+                        <div className="flex gap-1">
+                          {Array.from({ length: 5 }, (_, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => setReviewRating(i + 1)}
+                              data-testid={`button-rating-${i + 1}`}
+                            >
+                              <Star
+                                className={`w-5 h-5 cursor-pointer ${
+                                  i < reviewRating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <Textarea
+                      placeholder="Share your thoughts about this game... (optional)"
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      className="min-h-[80px]"
+                      data-testid="textarea-review-comment"
+                    />
+                    <Button 
+                      type="submit" 
+                      disabled={submitReviewMutation.isPending}
+                      className="w-full"
+                      data-testid="button-submit-review"
+                    >
+                      {submitReviewMutation.isPending ? "Submitting..." : "Submit Review"}
+                    </Button>
+                  </form>
+
+                  {/* Existing Reviews */}
+                  <div className="space-y-4">
+                    <h4 className="font-medium text-sm">Recent Reviews</h4>
+                    {reviews.length === 0 ? (
+                      <p className="text-center text-muted-foreground py-6 text-sm">
+                        No reviews yet. Be the first to review this game!
+                      </p>
+                    ) : (
+                      <div className="max-h-96 overflow-y-auto space-y-3">
+                        {reviews.map((review) => (
+                          <div key={review.id} className="border rounded-lg p-3" data-testid={`review-${review.id}`}>
+                            <div className="flex items-start justify-between mb-2">
+                              <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="font-medium text-sm">{review.reviewer_name}</span>
+                                  <div className="flex">{renderStars(review.rating, "w-3 h-3")}</div>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                  <Clock className="w-3 h-3" />
+                                  {formatDate(review.created_at.toString())}
+                                </div>
+                              </div>
+                            </div>
+                            {review.comment && (
+                              <p className="text-muted-foreground text-sm mt-2">{review.comment}</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
