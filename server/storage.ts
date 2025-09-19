@@ -1,4 +1,4 @@
-import { games, users, submissions, reviews, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission, type Review, type InsertReview } from "@shared/schema";
+import { games, users, submissions, reviews, announcements, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, desc } from "drizzle-orm";
 
@@ -39,6 +39,13 @@ export interface IStorage {
   getGameReviews(gameId: string): Promise<Review[]>;
   createReview(review: InsertReview): Promise<Review>;
   deleteReview(id: string): Promise<boolean>;
+  
+  // Announcements
+  getActiveAnnouncement(): Promise<Announcement | undefined>;
+  getAllAnnouncements(): Promise<Announcement[]>;
+  createAnnouncement(announcement: InsertAnnouncement): Promise<Announcement>;
+  updateAnnouncement(id: string, announcement: Partial<InsertAnnouncement>): Promise<Announcement | undefined>;
+  deleteAnnouncement(id: string): Promise<boolean>;
 }
 
 // rewrite MemStorage to DatabaseStorage
@@ -239,6 +246,56 @@ export class DatabaseStorage implements IStorage {
       .delete(reviews)
       .where(eq(reviews.id, id))
       .returning({ id: reviews.id });
+    return result.length > 0;
+  }
+
+  // Announcements
+  async getActiveAnnouncement(): Promise<Announcement | undefined> {
+    const [announcement] = await db
+      .select()
+      .from(announcements)
+      .where(eq(announcements.is_active, true))
+      .orderBy(desc(announcements.updated_at))
+      .limit(1);
+    return announcement || undefined;
+  }
+
+  async getAllAnnouncements(): Promise<Announcement[]> {
+    return await db.select().from(announcements).orderBy(desc(announcements.updated_at));
+  }
+
+  async createAnnouncement(insertAnnouncement: InsertAnnouncement): Promise<Announcement> {
+    // First, deactivate all existing announcements if this one is active
+    if (insertAnnouncement.is_active) {
+      await db.update(announcements).set({ is_active: false });
+    }
+    
+    const [announcement] = await db
+      .insert(announcements)
+      .values(insertAnnouncement)
+      .returning();
+    return announcement;
+  }
+
+  async updateAnnouncement(id: string, updateData: Partial<InsertAnnouncement>): Promise<Announcement | undefined> {
+    // If making this announcement active, deactivate all others first
+    if (updateData.is_active === true) {
+      await db.update(announcements).set({ is_active: false });
+    }
+    
+    const [announcement] = await db
+      .update(announcements)
+      .set({ ...updateData, updated_at: new Date() })
+      .where(eq(announcements.id, id))
+      .returning();
+    return announcement || undefined;
+  }
+
+  async deleteAnnouncement(id: string): Promise<boolean> {
+    const result = await db
+      .delete(announcements)
+      .where(eq(announcements.id, id))
+      .returning({ id: announcements.id });
     return result.length > 0;
   }
 }

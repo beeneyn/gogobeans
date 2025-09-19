@@ -1,7 +1,7 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertGameSchema, insertUserSchema, insertSubmissionSchema, insertReviewSchema } from "@shared/schema";
+import { insertGameSchema, insertUserSchema, insertSubmissionSchema, insertReviewSchema, insertAnnouncementSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -13,10 +13,6 @@ interface AuthenticatedRequest extends Request {
 
 // Middleware for admin authentication
 const requireAdmin = async (req: AuthenticatedRequest, res: any, next: any) => {
-  console.log("DEBUG: Session data:", req.session);
-  console.log("DEBUG: User data:", req.session?.user);
-  console.log("DEBUG: Is admin:", req.session?.user?.is_admin);
-  
   if (!req.session?.user?.is_admin) {
     return res.status(403).json({ error: "Admin access required" });
   }
@@ -548,6 +544,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating game:", error);
       res.status(500).json({ error: "Failed to update game" });
+    }
+  });
+
+  // Announcement API routes
+  
+  // GET /api/announcements/active - Get active announcement (public)
+  app.get("/api/announcements/active", async (req, res) => {
+    try {
+      const announcement = await storage.getActiveAnnouncement();
+      res.json(announcement || null);
+    } catch (error) {
+      console.error("Error fetching active announcement:", error);
+      res.status(500).json({ error: "Failed to fetch announcement" });
+    }
+  });
+
+  // GET /api/admin/announcements - Get all announcements (admin only)
+  app.get("/api/admin/announcements", requireAdmin, async (req, res) => {
+    try {
+      const announcements = await storage.getAllAnnouncements();
+      res.json(announcements);
+    } catch (error) {
+      console.error("Error fetching announcements:", error);
+      res.status(500).json({ error: "Failed to fetch announcements" });
+    }
+  });
+
+  // POST /api/admin/announcements - Create new announcement (admin only)
+  app.post("/api/admin/announcements", requireAdmin, async (req, res) => {
+    try {
+      const result = insertAnnouncementSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const announcement = await storage.createAnnouncement(result.data);
+      res.status(201).json(announcement);
+    } catch (error) {
+      console.error("Error creating announcement:", error);
+      res.status(500).json({ error: "Failed to create announcement" });
+    }
+  });
+
+  // PATCH /api/admin/announcements/:id - Update announcement (admin only)
+  app.patch("/api/admin/announcements/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const result = insertAnnouncementSchema.partial().safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const announcement = await storage.updateAnnouncement(id, result.data);
+      if (!announcement) {
+        return res.status(404).json({ error: "Announcement not found" });
+      }
+      
+      res.json(announcement);
+    } catch (error) {
+      console.error("Error updating announcement:", error);
+      res.status(500).json({ error: "Failed to update announcement" });
+    }
+  });
+
+  // DELETE /api/admin/announcements/:id - Delete announcement (admin only)
+  app.delete("/api/admin/announcements/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteAnnouncement(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: "Announcement not found" });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting announcement:", error);
+      res.status(500).json({ error: "Failed to delete announcement" });
     }
   });
 

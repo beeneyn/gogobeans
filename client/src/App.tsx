@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Home from "@/pages/Home";
 import Submit from "@/pages/Submit";
@@ -28,6 +29,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
+          <AnnouncementBanner />
           <Toaster />
           <Router />
           <ScrollToTopButton />

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { Game, Submission } from "@shared/schema";
 import { captureScreenshot, generateThumbnailUrl } from "@/utils/screenshotCapture";
+import { AnnouncementManagement } from "@/components/AnnouncementManagement";
 
 export function AdminDashboard() {
   const { user, logout } = useAuth();
@@ -232,7 +233,7 @@ export function AdminDashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
             <TabsTrigger value="submissions" data-testid="tab-submissions">
               Submissions {pendingSubmissions.length > 0 && (
@@ -241,6 +242,7 @@ export function AdminDashboard() {
             </TabsTrigger>
             <TabsTrigger value="games" data-testid="tab-games">Games</TabsTrigger>
             <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="announcements" data-testid="tab-announcements">Announcements</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
@@ -599,6 +601,10 @@ https://example.com/game2"
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          <TabsContent value="announcements" className="mt-6">
+            <AnnouncementManagement />
           </TabsContent>
         </Tabs>
       </div>
