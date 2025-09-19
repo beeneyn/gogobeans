@@ -7,7 +7,7 @@ export function Header() {
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-4 ml-4">
           <h1 className="text-xl font-bold text-white" data-testid="text-title">
-            gogobeansV2
+            gogo<span style={{ color: '#7C3626' }}>beans</span>V2
           </h1>
         </div>
         
