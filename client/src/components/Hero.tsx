@@ -15,27 +15,39 @@ export function Hero() {
     >
       {/* Animated Bean Particles */}
       <div className="absolute inset-0 pointer-events-none">
-        {Array.from({ length: 12 }).map((_, i) => (
+        {Array.from({ length: 25 }).map((_, i) => (
           <div
             key={i}
             className="absolute w-2 h-3 bg-primary/30 rounded-full animate-float"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 5}s`,
+              animationDelay: `${Math.random() * 8}s`,
               animationDuration: `${3 + Math.random() * 2}s`
             }}
           />
         ))}
-        {Array.from({ length: 8 }).map((_, i) => (
+        {Array.from({ length: 15 }).map((_, i) => (
           <div
             key={`large-${i}`}
             className="absolute w-3 h-4 bg-orange-400/20 rounded-full animate-float-slow"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 6}s`,
+              animationDelay: `${Math.random() * 10}s`,
               animationDuration: `${4 + Math.random() * 3}s`
+            }}
+          />
+        ))}
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div
+            key={`medium-${i}`}
+            className="absolute w-2.5 h-3.5 bg-primary/25 rounded-full animate-float"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 7}s`,
+              animationDuration: `${3.5 + Math.random() * 2.5}s`
             }}
           />
         ))}
