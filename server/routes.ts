@@ -63,8 +63,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Hash password
       const password_hash = await bcrypt.hash(password, 10);
       
-      // Check if admin key is provided and valid (simple key for now)
-      const is_admin = adminKey === process.env.ADMIN_KEY || adminKey === "gogobeans-admin-2024";
+      // Check if admin key is provided and valid
+      const is_admin = adminKey && adminKey === process.env.ADMIN_KEY;
 
       const user = await storage.createUser({
         username,

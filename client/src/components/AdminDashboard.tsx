@@ -4,6 +4,10 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +31,8 @@ export function AdminDashboard() {
   const { user, logout } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("overview");
+  const [editingGame, setEditingGame] = useState<Game | null>(null);
+  const [editForm, setEditForm] = useState({ title: '', description: '', tags: '', urls: '' });
 
   // Queries
   const { data: games = [], refetch: refetchGames } = useQuery<Game[]>({
@@ -111,6 +117,29 @@ export function AdminDashboard() {
     },
   });
 
+  const editGameMutation = useMutation({
+    mutationFn: async ({ gameId, gameData }: { gameId: string; gameData: any }) => {
+      const response = await apiRequest('PATCH', `/api/admin/games/${gameId}`, gameData);
+      if (!response.ok) throw new Error('Failed to update game');
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchGames();
+      setEditingGame(null);
+      toast({
+        title: "Game updated!",
+        description: "Game has been successfully updated",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update game",
+        variant: "destructive"
+      });
+    },
+  });
+
   const captureScreenshotMutation = useMutation({
     mutationFn: async ({ gameId, gameUrl }: { gameId: string; gameUrl: string }) => {
       // Generate thumbnail URL using screenshot service
@@ -141,6 +170,29 @@ export function AdminDashboard() {
   const handleLogout = async () => {
     await logout();
     toast({ title: "Logged out", description: "See you later!" });
+  };
+
+  const handleEditGame = (game: Game) => {
+    setEditingGame(game);
+    setEditForm({
+      title: game.title,
+      description: game.description || '',
+      tags: game.tags?.join(', ') || '',
+      urls: game.urls.join('\n')
+    });
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingGame) return;
+    
+    const gameData = {
+      title: editForm.title,
+      description: editForm.description || null,
+      tags: editForm.tags ? editForm.tags.split(',').map(t => t.trim()).filter(t => t) : [],
+      urls: editForm.urls.split('\n').map(url => url.trim()).filter(url => url)
+    };
+    
+    editGameMutation.mutate({ gameId: editingGame.id, gameData });
   };
 
   const stats = {
@@ -419,13 +471,75 @@ export function AdminDashboard() {
                                 <Camera className="w-4 h-4" />
                               </Button>
                             )}
-                            <Button 
-                              size="sm" 
-                              variant="outline"
-                              data-testid={`button-edit-${game.id}`}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => handleEditGame(game)}
+                                  data-testid={`button-edit-${game.id}`}
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-2xl">
+                                <DialogHeader>
+                                  <DialogTitle>Edit Game</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4">
+                                  <div>
+                                    <Label htmlFor="title">Title</Label>
+                                    <Input
+                                      id="title"
+                                      value={editForm.title}
+                                      onChange={(e) => setEditForm({...editForm, title: e.target.value})}
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label htmlFor="description">Description</Label>
+                                    <Textarea
+                                      id="description"
+                                      value={editForm.description}
+                                      onChange={(e) => setEditForm({...editForm, description: e.target.value})}
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label htmlFor="tags">Tags (comma-separated)</Label>
+                                    <Input
+                                      id="tags"
+                                      value={editForm.tags}
+                                      onChange={(e) => setEditForm({...editForm, tags: e.target.value})}
+                                      placeholder="racing, 3d, adventure"
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label htmlFor="urls">URLs (one per line)</Label>
+                                    <Textarea
+                                      id="urls"
+                                      value={editForm.urls}
+                                      onChange={(e) => setEditForm({...editForm, urls: e.target.value})}
+                                      placeholder="https://example.com/game1
+https://example.com/game2"
+                                      rows={4}
+                                    />
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button 
+                                      onClick={handleSaveEdit}
+                                      disabled={editGameMutation.isPending}
+                                    >
+                                      Save Changes
+                                    </Button>
+                                    <Button 
+                                      variant="outline"
+                                      onClick={() => setEditingGame(null)}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
                             <Button 
                               size="sm" 
                               variant="destructive"
