@@ -9,6 +9,7 @@ export const games = pgTable("games", {
   urls: text("urls").array().notNull(),
   description: text("description"),
   thumbnail: text("thumbnail"),
+  screenshot: text("screenshot"),
 });
 
 export const insertGameSchema = createInsertSchema(games).pick({
@@ -16,9 +17,11 @@ export const insertGameSchema = createInsertSchema(games).pick({
   urls: true,
   description: true,
   thumbnail: true,
+  screenshot: true,
 }).extend({
   urls: z.array(z.string().url("Please provide a valid URL")).min(1, "At least one URL is required"),
   thumbnail: z.string().url("Please provide a valid thumbnail URL").optional().or(z.literal(null)),
+  screenshot: z.string().url("Please provide a valid screenshot URL").optional().or(z.literal(null)),
 });
 
 export type InsertGame = z.infer<typeof insertGameSchema>;

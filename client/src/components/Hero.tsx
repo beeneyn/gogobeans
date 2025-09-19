@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { WildCardButton } from "@/components/WildCardButton";
 import backgroundImage from "@assets/image_1758233451127.png";
 
 export function Hero() {
@@ -96,6 +97,8 @@ export function Hero() {
         </p>
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <WildCardButton />
+          
           <Button 
             variant="outline" 
             size="lg" 

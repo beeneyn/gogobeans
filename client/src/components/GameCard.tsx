@@ -16,18 +16,18 @@ export function GameCard({ game }: GameCardProps) {
   };
 
   return (
-    <Card className="overflow-hidden hover-elevate" data-testid={`card-game-${game.id}`}>
+    <Card className="overflow-hidden game-card-hover" data-testid={`card-game-${game.id}`}>
       <CardHeader className="p-0">
-        <div className="aspect-video bg-muted flex items-center justify-center">
-          {game.thumbnail ? (
+        <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
+          {(game.screenshot ?? game.thumbnail) ? (
             <img 
-              src={game.thumbnail} 
+              src={game.screenshot ?? game.thumbnail ?? ""} 
               alt={game.title}
-              className="w-full h-full object-cover"
-              data-testid={`img-thumbnail-${game.id}`}
+              className="w-full h-full object-cover game-card-image"
+              data-testid={`img-screenshot-${game.id}`}
             />
           ) : (
-            <Play className="h-12 w-12 text-muted-foreground" />
+            <Play className="h-12 w-12 text-muted-foreground game-card-image" />
           )}
         </div>
       </CardHeader>
@@ -46,7 +46,7 @@ export function GameCard({ game }: GameCardProps) {
       <CardFooter className="p-4 pt-0">
         <Button 
           onClick={handlePlayGame}
-          className="w-full gap-2"
+          className="w-full gap-2 game-card-button"
           data-testid={`button-play-${game.id}`}
         >
           <ExternalLink className="h-4 w-4" />

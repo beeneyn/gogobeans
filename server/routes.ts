@@ -18,6 +18,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET /api/games/random - Get a random game
+  app.get("/api/games/random", async (req, res) => {
+    try {
+      const game = await storage.getRandomGame();
+      
+      if (!game) {
+        return res.status(404).json({ error: "No games found" });
+      }
+      
+      res.json(game);
+    } catch (error) {
+      console.error("Error fetching random game:", error);
+      res.status(500).json({ error: "Failed to fetch random game" });
+    }
+  });
+
   // GET /api/games/:id - Get a specific game
   app.get("/api/games/:id", async (req, res) => {
     try {

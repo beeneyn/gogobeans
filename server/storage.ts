@@ -1,6 +1,6 @@
 import { games, type Game, type InsertGame } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 export interface IStorage {
   getGame(id: string): Promise<Game | undefined>;
   getAllGames(): Promise<Game[]>;
+  getRandomGame(): Promise<Game | undefined>;
   createGame(game: InsertGame): Promise<Game>;
   updateGame(id: string, game: Partial<InsertGame>): Promise<Game | undefined>;
   deleteGame(id: string): Promise<boolean>;
@@ -23,6 +24,15 @@ export class DatabaseStorage implements IStorage {
   async getAllGames(): Promise<Game[]> {
     const allGames = await db.select().from(games);
     return allGames;
+  }
+
+  async getRandomGame(): Promise<Game | undefined> {
+    const [game] = await db
+      .select()
+      .from(games)
+      .orderBy(sql`RANDOM()`)
+      .limit(1);
+    return game || undefined;
   }
 
   async createGame(insertGame: InsertGame): Promise<Game> {
