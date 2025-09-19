@@ -19,7 +19,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
   const [sortBy, setSortBy] = useState<"title" | "popular" | "favorites">("title");
   const [minClicks, setMinClicks] = useState<number>(0);
   const [minFavorites, setMinFavorites] = useState<number>(0);
-  const [hasScreenshot, setHasScreenshot] = useState<string>("all"); // all, with, without
+  const [hasScreenshot, setHasScreenshot] = useState<"all" | "with" | "without">("all");
   const [isAdvancedOpen, setIsAdvancedOpen] = useState<boolean>(false);
 
   // Extract all unique tags from games
@@ -150,7 +150,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                     type="number"
                     min="0"
                     value={minClicks}
-                    onChange={(e) => setMinClicks(parseInt(e.target.value) || 0)}
+                    onChange={(e) => setMinClicks(parseInt(e.target.value, 10) || 0)}
                     placeholder="0"
                     data-testid="input-min-clicks"
                   />
@@ -163,7 +163,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                     type="number"
                     min="0"
                     value={minFavorites}
-                    onChange={(e) => setMinFavorites(parseInt(e.target.value) || 0)}
+                    onChange={(e) => setMinFavorites(parseInt(e.target.value, 10) || 0)}
                     placeholder="0"
                     data-testid="input-min-favorites"
                   />
