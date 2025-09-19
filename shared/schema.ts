@@ -81,7 +81,30 @@ export const insertSubmissionSchema = createInsertSchema(submissions).pick({
   submitter_email: z.string().email("Please provide a valid email").optional(),
 });
 
+export const reviews = pgTable("reviews", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  game_id: varchar("game_id").references(() => games.id).notNull(),
+  reviewer_name: text("reviewer_name").notNull(),
+  rating: integer("rating").notNull(), // 1-5 stars
+  comment: text("comment"),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+  helpful_count: integer("helpful_count").default(0).notNull(),
+});
+
+export const insertReviewSchema = createInsertSchema(reviews).pick({
+  game_id: true,
+  reviewer_name: true,
+  rating: true,
+  comment: true,
+}).extend({
+  rating: z.number().min(1, "Rating must be at least 1").max(5, "Rating must be at most 5"),
+  reviewer_name: z.string().min(1, "Reviewer name is required"),
+  comment: z.string().optional(),
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
 export type Submission = typeof submissions.$inferSelect;
+export type InsertReview = z.infer<typeof insertReviewSchema>;
+export type Review = typeof reviews.$inferSelect;
