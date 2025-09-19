@@ -15,7 +15,7 @@ export function Header() {
           <Button 
             variant="outline" 
             className="gap-2"
-            onClick={() => window.open("https://forms.google.com/", "_blank")}
+            onClick={() => window.open("https://forms.gle/rveATvZVZzpNvX9Q9", "_blank")}
             data-testid="button-submit-game"
           >
             <ExternalLink className="h-4 w-4" />
