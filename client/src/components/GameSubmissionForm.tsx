@@ -48,10 +48,7 @@ export function GameSubmissionForm() {
 
   const submitMutation = useMutation({
     mutationFn: async (data: SubmissionData) => {
-      const response = await apiRequest('/api/submissions', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest('POST', '/api/submissions', data);
       if (!response.ok) throw new Error('Failed to submit game');
       return response.json();
     },
