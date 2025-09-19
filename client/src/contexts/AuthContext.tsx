@@ -43,10 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (username: string, password: string) => {
-    const response = await apiRequest('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    });
+    const response = await apiRequest('POST', '/api/auth/login', { username, password });
 
     if (response.ok) {
       const data = await response.json();
@@ -58,10 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (username: string, email: string, password: string, adminKey?: string) => {
-    const response = await apiRequest('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ username, email, password, adminKey }),
-    });
+    const response = await apiRequest('POST', '/api/auth/register', { username, email, password, adminKey });
 
     if (response.ok) {
       const data = await response.json();
@@ -74,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
-      await apiRequest('/api/auth/logout', { method: 'POST' });
+      await apiRequest('POST', '/api/auth/logout');
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
