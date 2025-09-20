@@ -4,20 +4,43 @@ import { Button } from '@/components/ui/button';
 
 type Grid = number[][];
 
+interface TileState {
+  value: number;
+  isNew?: boolean;
+  isMerged?: boolean;
+  prevPosition?: { row: number; col: number };
+}
+
+type TileGrid = TileState[][];
+
 export default function Game2048() {
   const [grid, setGrid] = useState<Grid>(() => initializeGrid());
+  const [tileGrid, setTileGrid] = useState<TileGrid>(() => initializeTileGrid());
   const [score, setScore] = useState(0);
+  const [scoreIncrement, setScoreIncrement] = useState(0);
   const [bestScore, setBestScore] = useState(() => {
     return parseInt(localStorage.getItem('2048-best-score') || '0');
   });
   const [gameState, setGameState] = useState<'playing' | 'won' | 'lost'>('playing');
   const [hasWon, setHasWon] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
 
   function initializeGrid(): Grid {
     const newGrid = Array(4).fill(null).map(() => Array(4).fill(0));
     addRandomTile(newGrid);
     addRandomTile(newGrid);
     return newGrid;
+  }
+
+  function initializeTileGrid(): TileGrid {
+    const grid = initializeGrid();
+    return grid.map((row, i) => 
+      row.map((cell, j) => ({
+        value: cell,
+        isNew: cell !== 0,
+        isMerged: false
+      }))
+    );
   }
 
   function addRandomTile(grid: Grid): void {
@@ -120,7 +143,7 @@ export default function Game2048() {
   }
 
   const move = useCallback((direction: 'left' | 'right' | 'up' | 'down') => {
-    if (gameState !== 'playing') return;
+    if (gameState !== 'playing' || isAnimating) return;
     
     let workingGrid = [...grid.map(row => [...row])];
     let rotations = 0;
@@ -152,21 +175,62 @@ export default function Game2048() {
     
     // Check if move was valid (grid changed)
     if (!gridsEqual(grid, finalGrid)) {
-      addRandomTile(finalGrid);
-      setGrid(finalGrid);
-      setScore(prev => {
-        const newScore = prev + points;
-        if (newScore > bestScore) {
-          setBestScore(newScore);
-          localStorage.setItem('2048-best-score', newScore.toString());
-        }
-        return newScore;
-      });
+      setIsAnimating(true);
       
-      // Check for game over
-      if (!canMove(finalGrid)) {
-        setGameState('lost');
-      }
+      // Update tile grid with animation states
+      const newTileGrid = finalGrid.map((row, i) => 
+        row.map((cell, j) => ({
+          value: cell,
+          isNew: false,
+          isMerged: false
+        }))
+      );
+      
+      setTileGrid(newTileGrid);
+      
+      // Add new tile after a short delay for animation
+      setTimeout(() => {
+        addRandomTile(finalGrid);
+        const finalTileGrid = finalGrid.map((row, i) => 
+          row.map((cell, j) => ({
+            value: cell,
+            isNew: cell !== 0 && grid[i][j] === 0,
+            isMerged: false
+          }))
+        );
+        
+        setGrid(finalGrid);
+        setTileGrid(finalTileGrid);
+        setScoreIncrement(points);
+        
+        setScore(prev => {
+          const newScore = prev + points;
+          if (newScore > bestScore) {
+            setBestScore(newScore);
+            localStorage.setItem('2048-best-score', newScore.toString());
+          }
+          return newScore;
+        });
+        
+        // Clear animation states
+        setTimeout(() => {
+          setScoreIncrement(0);
+          setIsAnimating(false);
+          const cleanTileGrid = finalGrid.map((row, i) => 
+            row.map((cell, j) => ({
+              value: cell,
+              isNew: false,
+              isMerged: false
+            }))
+          );
+          setTileGrid(cleanTileGrid);
+        }, 300);
+        
+        // Check for game over
+        if (!canMove(finalGrid)) {
+          setGameState('lost');
+        }
+      }, 150);
     }
   }, [grid, gameState, bestScore, hasWon]);
 
@@ -192,10 +256,14 @@ export default function Game2048() {
   }, [move]);
 
   const restartGame = () => {
-    setGrid(initializeGrid());
+    const newGrid = initializeGrid();
+    setGrid(newGrid);
+    setTileGrid(initializeTileGrid());
     setScore(0);
+    setScoreIncrement(0);
     setGameState('playing');
     setHasWon(false);
+    setIsAnimating(false);
   };
 
   const continueGame = () => {
@@ -242,17 +310,24 @@ export default function Game2048() {
         <div className="flex flex-col lg:flex-row gap-6 items-start justify-center">
           <Card className="bg-gray-900 border-gray-700 p-6">
             <div className="grid grid-cols-4 gap-2 w-80 h-80">
-              {grid.map((row, i) =>
-                row.map((cell, j) => (
+              {tileGrid.map((row, i) =>
+                row.map((tile, j) => (
                   <div
                     key={`${i}-${j}`}
                     className={`
-                      flex items-center justify-center font-bold rounded-lg
-                      ${getTileColor(cell)} ${getTileSize(cell)}
+                      flex items-center justify-center font-bold rounded-lg transition-all duration-200 ease-in-out
+                      ${getTileColor(tile.value)} ${getTileSize(tile.value)}
+                      ${tile.isNew ? 'animate-tile-appear' : ''}
+                      ${tile.isMerged ? 'animate-tile-merge' : ''}
                     `}
+                    style={{
+                      transform: tile.isNew ? 'scale(0)' : 'scale(1)',
+                      animation: tile.isNew ? 'tileAppear 0.3s ease-out forwards' : 
+                                tile.isMerged ? 'tileMerge 0.3s ease-out' : 'none'
+                    }}
                     data-testid={`tile-${i}-${j}`}
                   >
-                    {cell !== 0 && cell}
+                    {tile.value !== 0 && tile.value}
                   </div>
                 ))
               )}
@@ -263,7 +338,17 @@ export default function Game2048() {
             <div className="space-y-4">
               <div>
                 <h3 className="text-xl font-bold text-white mb-2">Score</h3>
-                <p className="text-2xl font-mono text-yellow-400" data-testid="text-current-score">{score}</p>
+                <p className="text-2xl font-mono text-yellow-400 relative" data-testid="text-current-score">
+                  {score}
+                  {scoreIncrement > 0 && (
+                    <span 
+                      className="absolute left-full ml-2 text-green-400 text-lg animate-score-popup"
+                      style={{ animation: 'scorePopup 1s ease-out forwards' }}
+                    >
+                      +{scoreIncrement}
+                    </span>
+                  )}
+                </p>
               </div>
               
               <div>

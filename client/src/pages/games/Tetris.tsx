@@ -169,7 +169,9 @@ export default function Tetris() {
         if (board.current[y][x]) {
           ctx.fillStyle = board.current[y][x];
           ctx.fillRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
-          ctx.strokeStyle = '#333';
+          // Add a subtle border for better visual separation
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 2;
           ctx.strokeRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
         }
       }
@@ -191,21 +193,23 @@ export default function Tetris() {
       }
     }
 
-    // Draw grid
+    // Draw grid (optimized - only draw visible lines)
     ctx.strokeStyle = '#222';
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= BOARD_WIDTH; x++) {
+    ctx.lineWidth = 0.5;
+    ctx.globalAlpha = 0.3;
+    for (let x = 1; x < BOARD_WIDTH; x++) {
       ctx.beginPath();
       ctx.moveTo(x * BLOCK_SIZE, 0);
       ctx.lineTo(x * BLOCK_SIZE, CANVAS_HEIGHT);
       ctx.stroke();
     }
-    for (let y = 0; y <= BOARD_HEIGHT; y++) {
+    for (let y = 1; y < BOARD_HEIGHT; y++) {
       ctx.beginPath();
       ctx.moveTo(0, y * BLOCK_SIZE);
       ctx.lineTo(CANVAS_WIDTH, y * BLOCK_SIZE);
       ctx.stroke();
     }
+    ctx.globalAlpha = 1.0;
   }, []);
 
   const handleKeyPress = useCallback((e: KeyboardEvent) => {
@@ -274,6 +278,9 @@ export default function Tetris() {
 
   useEffect(() => {
     if (gameState === 'playing') {
+      if (gameLoop.current) {
+        clearInterval(gameLoop.current);
+      }
       gameLoop.current = setInterval(dropPiece, dropSpeed.current);
     } else {
       if (gameLoop.current) {
@@ -286,7 +293,7 @@ export default function Tetris() {
         clearInterval(gameLoop.current);
       }
     };
-  }, [gameState, dropPiece]);
+  }, [gameState, dropPiece, level]); // Add level dependency for speed changes
 
   useEffect(() => {
     draw();

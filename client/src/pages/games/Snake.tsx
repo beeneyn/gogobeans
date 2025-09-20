@@ -8,17 +8,24 @@ interface Position {
 }
 
 export default function Snake() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [gameState, setGameState] = useState<'playing' | 'paused' | 'gameOver'>('paused');
-  const [score, setScore] = useState(0);
-  const [highScore, setHighScore] = useState(() => {
-    return parseInt(localStorage.getItem('snake-high-score') || '0');
-  });
-
   // Game constants
   const CANVAS_SIZE = 400;
   const SNAKE_SIZE = 20;
-  const GAME_SPEED = 150;
+  const INITIAL_SPEED = 120;
+  const GAME_SPEED = INITIAL_SPEED; // Slightly faster for better performance
+  const SPEED_INCREASE = 5;
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [gameState, setGameState] = useState<'playing' | 'paused' | 'gameOver'>('paused');
+  const [score, setScore] = useState(0);
+  const [level, setLevel] = useState(1);
+  const [highScore, setHighScore] = useState(() => {
+    return parseInt(localStorage.getItem('snake-high-score') || '0');
+  });
+  
+  // Performance optimization refs
+  const speedRef = useRef(INITIAL_SPEED);
+  const frameRequest = useRef<number>();
 
   // Game state
   const snake = useRef<Position[]>([{ x: 200, y: 200 }]);
@@ -39,8 +46,9 @@ export default function Snake() {
     if (head.x < 0 || head.x >= CANVAS_SIZE || head.y < 0 || head.y >= CANVAS_SIZE) {
       return true;
     }
-    // Self collision
-    for (let segment of snake.current) {
+    // Self collision - skip the head (first segment) since it will move
+    for (let i = 1; i < snake.current.length; i++) {
+      const segment = snake.current[i];
       if (head.x === segment.x && head.y === segment.y) {
         return true;
       }
@@ -50,6 +58,7 @@ export default function Snake() {
 
   const updateGame = useCallback(() => {
     if (gameState !== 'playing') return;
+    console.log('Snake game: updateGame called', { gameState, direction: direction.current });
 
     const head = { ...snake.current[0] };
     head.x += direction.current.x;
@@ -68,12 +77,22 @@ export default function Snake() {
 
     // Check food collision
     if (head.x === food.current.x && head.y === food.current.y) {
-      setScore(prev => prev + 10);
+      setScore(prev => {
+        const newScore = prev + 10;
+        // Increase level every 50 points
+        const newLevel = Math.floor(newScore / 50) + 1;
+        if (newLevel > level) {
+          setLevel(newLevel);
+          // Increase speed slightly
+          speedRef.current = Math.max(60, INITIAL_SPEED - (newLevel - 1) * SPEED_INCREASE);
+        }
+        return newScore;
+      });
       generateFood();
     } else {
       snake.current.pop();
     }
-  }, [gameState, score, highScore, checkCollision, generateFood]);
+  }, [gameState, checkCollision, generateFood]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -118,6 +137,7 @@ export default function Snake() {
   }, []);
 
   const handleKeyPress = useCallback((e: KeyboardEvent) => {
+    console.log('Snake game: key pressed', e.key, { gameState });
     if (gameState !== 'playing') return;
 
     const { x: currentX, y: currentY } = direction.current;
@@ -143,11 +163,15 @@ export default function Snake() {
   }, [gameState]);
 
   const startGame = () => {
+    console.log('Snake game: startGame called');
     snake.current = [{ x: 200, y: 200 }];
     direction.current = { x: 0, y: 0 };
     setScore(0);
+    setLevel(1);
+    speedRef.current = INITIAL_SPEED;
     generateFood();
     setGameState('playing');
+    console.log('Snake game: gameState set to playing');
   };
 
   const resumeGame = () => {
@@ -170,7 +194,7 @@ export default function Snake() {
     if (gameState === 'playing') {
       gameLoop.current = setInterval(() => {
         updateGame();
-      }, GAME_SPEED);
+      }, speedRef.current);
     } else {
       if (gameLoop.current) {
         clearInterval(gameLoop.current);
@@ -186,7 +210,7 @@ export default function Snake() {
 
   useEffect(() => {
     draw();
-  }, [draw, gameState]);
+  }, [draw, gameState, score]); // Add score to trigger redraws
 
   return (
     <div className="min-h-screen bg-black text-white p-4">
@@ -217,6 +241,11 @@ export default function Snake() {
               <div>
                 <h3 className="text-xl font-bold text-white mb-2">High Score</h3>
                 <p className="text-xl font-mono text-orange-400" data-testid="text-high-score">{highScore}</p>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-bold text-white mb-2">Level</h3>
+                <p className="text-xl font-mono text-blue-400" data-testid="text-level">{level}</p>
               </div>
 
               <div className="space-y-2">
