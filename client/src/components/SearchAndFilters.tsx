@@ -16,7 +16,7 @@ interface SearchAndFiltersProps {
 export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<"title" | "title-desc" | "popular" | "favorites" | "mirrors">("title");
+  const [sortBy, setSortBy] = useState<"title" | "title-desc" | "popular" | "favorites" | "mirrors" | "local" | "websites">("title");
   const [minClicks, setMinClicks] = useState<number>(0);
   const [minFavorites, setMinFavorites] = useState<number>(0);
   const [hasScreenshot, setHasScreenshot] = useState<"all" | "with" | "without">("all");
@@ -70,6 +70,14 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
         break;
       case "title-desc":
         filtered.sort((a, b) => b.title.localeCompare(a.title));
+        break;
+      case "local":
+        filtered = filtered.filter(game => game.tags?.includes("gogobeans original"));
+        filtered.sort((a, b) => a.title.localeCompare(b.title));
+        break;
+      case "websites":
+        filtered = filtered.filter(game => !game.tags?.includes("gogobeans original"));
+        filtered.sort((a, b) => a.title.localeCompare(b.title));
         break;
       case "title":
       default:
@@ -193,7 +201,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                 {/* Sort By */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Sort By</label>
-                  <Select value={sortBy} onValueChange={(value: "title" | "title-desc" | "popular" | "favorites" | "mirrors") => setSortBy(value)}>
+                  <Select value={sortBy} onValueChange={(value: "title" | "title-desc" | "popular" | "favorites" | "mirrors" | "local" | "websites") => setSortBy(value)}>
                     <SelectTrigger data-testid="select-sort">
                       <SelectValue />
                     </SelectTrigger>
@@ -203,6 +211,8 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                       <SelectItem value="popular">Most Popular</SelectItem>
                       <SelectItem value="favorites">Most Favorites</SelectItem>
                       <SelectItem value="mirrors">Most Mirrors</SelectItem>
+                      <SelectItem value="local">Local Games Only</SelectItem>
+                      <SelectItem value="websites">Websites Only</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -266,6 +276,26 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
             className="text-xs sm:text-sm"
           >
             Most Mirrors
+          </Button>
+          
+          <Button
+            variant={sortBy === "local" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSortBy("local")}
+            data-testid="button-sort-local"
+            className="text-xs sm:text-sm"
+          >
+            Local Games
+          </Button>
+          
+          <Button
+            variant={sortBy === "websites" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSortBy("websites")}
+            data-testid="button-sort-websites"
+            className="text-xs sm:text-sm"
+          >
+            Websites
           </Button>
         </div>
 
