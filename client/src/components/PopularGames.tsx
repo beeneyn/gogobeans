@@ -31,7 +31,7 @@ export function PopularGames() {
 
         <div className="flex justify-center">
           <div className="max-w-6xl w-full">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 justify-items-center">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 justify-items-center">
               {popularGames.map((game) => (
                 <GameCard key={game.id} game={game} />
               ))}
