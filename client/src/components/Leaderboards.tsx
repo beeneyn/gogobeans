@@ -15,10 +15,6 @@ export interface LeaderboardEntry {
   user: {
     id: string;
     username: string;
-    email: string;
-    password_hash: string;
-    is_admin: boolean;
-    created_at: string;
   };
 }
 
@@ -58,7 +54,7 @@ export function Leaderboards({ gameName, title, maxEntries = 10 }: LeaderboardsP
   const { user } = useAuth();
   
   const { data: leaderboard, isLoading, error } = useQuery<LeaderboardEntry[]>({
-    queryKey: ['/api/leaderboards', gameName],
+    queryKey: [`/api/leaderboards/${gameName}`],
     enabled: true,
   });
 

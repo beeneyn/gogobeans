@@ -38,7 +38,9 @@ export default function Snake() {
   const snake = useRef<Position[]>([{ x: 200, y: 200 }]);
   const direction = useRef<Position>({ x: 0, y: 0 });
   const food = useRef<Position>({ x: 100, y: 100 });
-  const gameLoop = useRef<NodeJS.Timeout>();
+  const gameLoop = useRef<number | undefined>();
+  const updateRef = useRef<() => void>(() => {});
+  const gameLoopRunning = useRef<boolean>(false);
 
   const generateFood = useCallback(() => {
     const maxPos = CANVAS_SIZE - SNAKE_SIZE;
@@ -67,7 +69,7 @@ export default function Snake() {
       if (response.ok) {
         const result = await response.json();
         // Invalidate and refetch leaderboards
-        await queryClient.invalidateQueries({ queryKey: ['/api/leaderboards', 'snake'] });
+        await queryClient.invalidateQueries({ queryKey: [`/api/leaderboards/snake`] });
         
         if (result.message && result.message.includes('not high enough')) {
           toast({
@@ -153,12 +155,18 @@ export default function Snake() {
   }, []);
 
   const updateGame = useCallback(() => {
-    if (gameState !== 'playing') return;
+    if (gameState !== 'playing' || !gameLoopRunning.current) return;
+
+    // Don't update if direction is still (0, 0) - snake hasn't started moving yet
+    if (direction.current.x === 0 && direction.current.y === 0) {
+      return;
+    }
 
     const head = { ...snake.current[0] };
+    const oldPosition = { x: head.x, y: head.y };
     head.x += direction.current.x;
     head.y += direction.current.y;
-
+    
     // Check if we're eating food this turn
     const eatingFood = head.x === food.current.x && head.y === food.current.y;
     
@@ -221,6 +229,7 @@ export default function Snake() {
     if (gameState !== 'playing') return;
 
     const { x: currentX, y: currentY } = direction.current;
+    const oldDirection = { x: currentX, y: currentY };
     
     switch (e.key) {
       case 'ArrowUp':
@@ -240,14 +249,24 @@ export default function Snake() {
         setGameState('paused');
         break;
     }
+    
   }, [gameState]);
 
   const startGame = () => {
+    // Clean up any existing game loop
+    if (gameLoop.current) {
+      window.clearInterval(gameLoop.current);
+      gameLoop.current = undefined;
+      gameLoopRunning.current = false;
+    }
+    
+    // Reset all game state
     snake.current = [{ x: 200, y: 200 }];
     direction.current = { x: 0, y: 0 };
     setScore(0);
     setLevel(1);
     generateFood();
+    
     setGameState('playing');
   };
 
@@ -256,10 +275,15 @@ export default function Snake() {
   };
 
   const resetGame = () => {
+    // Clean up existing game loop
     if (gameLoop.current) {
-      clearInterval(gameLoop.current);
+      window.clearInterval(gameLoop.current);
+      gameLoop.current = undefined;
     }
-    startGame();
+    // Force a small delay to ensure cleanup
+    setTimeout(() => {
+      startGame();
+    }, 50);
   };
 
   useEffect(() => {
@@ -267,24 +291,40 @@ export default function Snake() {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [handleKeyPress]);
 
+  // Keep updateRef current
   useEffect(() => {
-    if (gameState === 'playing') {
+    updateRef.current = updateGame;
+  }, [updateGame]);
+
+  // Stable game loop that doesn't depend on updateGame identity
+  useEffect(() => {
+    // Always clear any existing game loop first
+    if (gameLoop.current) {
+      window.clearInterval(gameLoop.current);
+      gameLoop.current = undefined;
+      gameLoopRunning.current = false;
+    }
+
+    if (gameState === 'playing' && !gameLoopRunning.current) {
       const currentSpeed = Math.max(60, INITIAL_SPEED - (level - 1) * SPEED_INCREASE);
-      gameLoop.current = setInterval(() => {
-        updateGame();
+      
+      gameLoopRunning.current = true;
+      gameLoop.current = window.setInterval(() => {
+        if (gameLoopRunning.current) {
+          updateRef.current();
+        }
       }, currentSpeed);
-    } else {
-      if (gameLoop.current) {
-        clearInterval(gameLoop.current);
-      }
+      
     }
 
     return () => {
       if (gameLoop.current) {
-        clearInterval(gameLoop.current);
+        window.clearInterval(gameLoop.current);
+        gameLoop.current = undefined;
+        gameLoopRunning.current = false;
       }
     };
-  }, [gameState, updateGame, level]);
+  }, [gameState, level]); // Minimal dependencies
 
   useEffect(() => {
     draw();

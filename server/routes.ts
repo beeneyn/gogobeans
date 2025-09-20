@@ -156,7 +156,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
       
       const leaderboard = await storage.getLeaderboard(gameName, limit);
-      res.json(leaderboard);
+      
+      // Sanitize response to remove sensitive user data
+      const sanitizedLeaderboard = leaderboard.map(entry => ({
+        id: entry.id,
+        user_id: entry.user_id,
+        game_name: entry.game_name,
+        score: entry.score,
+        level: entry.level,
+        achieved_at: entry.achieved_at,
+        user: {
+          id: entry.user.id,
+          username: entry.user.username
+          // Remove password_hash, email, and other sensitive fields
+        }
+      }));
+      
+      res.json(sanitizedLeaderboard);
     } catch (error) {
       console.error("Error fetching leaderboard:", error);
       res.status(500).json({ error: "Failed to fetch leaderboard" });
