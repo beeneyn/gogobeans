@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Leaderboards } from '@/components/Leaderboards';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { queryClient } from '@/lib/queryClient';
 
 interface Position {
   x: number;
@@ -22,12 +26,15 @@ export default function Snake() {
   const [highScore, setHighScore] = useState(() => {
     return parseInt(localStorage.getItem('snake-high-score') || '0');
   });
+  const [isSubmittingScore, setIsSubmittingScore] = useState(false);
   
   // Performance optimization refs
   const frameRequest = useRef<number>();
-  const currentSpeed = Math.max(60, INITIAL_SPEED - (level - 1) * SPEED_INCREASE);
 
-  // Game state
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  // Game state - ensure all positions are grid-aligned
   const snake = useRef<Position[]>([{ x: 200, y: 200 }]);
   const direction = useRef<Position>({ x: 0, y: 0 });
   const food = useRef<Position>({ x: 100, y: 100 });
@@ -41,77 +48,52 @@ export default function Snake() {
     };
   }, []);
 
-  const checkCollision = useCallback((head: Position) => {
-    // Wall collision
-    if (head.x < 0 || head.x >= CANVAS_SIZE || head.y < 0 || head.y >= CANVAS_SIZE) {
-      return true;
-    }
-    // Self collision - skip the head (first segment) since it will move
-    for (let i = 1; i < snake.current.length; i++) {
-      const segment = snake.current[i];
-      if (head.x === segment.x && head.y === segment.y) {
-        return true;
-      }
-    }
-    return false;
-  }, []);
-
-  const updateGame = useCallback(() => {
-    if (gameState !== 'playing') return;
-
-    const head = { ...snake.current[0] };
-    head.x += direction.current.x;
-    head.y += direction.current.y;
-
-    // Check if we're eating food this turn
-    const eatingFood = head.x === food.current.x && head.y === food.current.y;
+  const submitScore = useCallback(async (finalScore: number, finalLevel: number) => {
+    if (!user || isSubmittingScore) return;
     
-    // Wall collision
-    if (head.x < 0 || head.x >= CANVAS_SIZE || head.y < 0 || head.y >= CANVAS_SIZE) {
-      setGameState('gameOver');
-      if (score > highScore) {
-        setHighScore(score);
-        localStorage.setItem('snake-high-score', score.toString());
-      }
-      return;
-    }
-    
-    // Self collision - if not eating food, ignore the tail since it will move
-    const ignoreIndex = eatingFood ? -1 : snake.current.length - 1;
-    for (let i = 1; i < snake.current.length; i++) {
-      if (i === ignoreIndex) continue; // Skip tail if it will be removed
-      const segment = snake.current[i];
-      if (head.x === segment.x && head.y === segment.y) {
-        setGameState('gameOver');
-        if (score > highScore) {
-          setHighScore(score);
-          localStorage.setItem('snake-high-score', score.toString());
-        }
-        return;
-      }
-    }
-
-    snake.current.unshift(head);
-
-    // Handle food collision
-    if (eatingFood) {
-      setScore(prev => {
-        const newScore = prev + 10;
-        // Increase level every 50 points
-        const newLevel = Math.floor(newScore / 50) + 1;
-        if (newLevel > level) {
-          setLevel(newLevel);
-        }
-        return newScore;
+    setIsSubmittingScore(true);
+    try {
+      const response = await fetch('/api/leaderboards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          game_name: 'snake',
+          score: finalScore,
+          level: finalLevel,
+        }),
       });
-      generateFood();
-    } else {
-      snake.current.pop();
+
+      if (response.ok) {
+        const result = await response.json();
+        // Invalidate and refetch leaderboards
+        await queryClient.invalidateQueries({ queryKey: ['/api/leaderboards', 'snake'] });
+        
+        if (result.message && result.message.includes('not high enough')) {
+          toast({
+            title: "Score recorded!",
+            description: `Your score of ${finalScore.toLocaleString()} was recorded, but didn't make the top rankings this time.`,
+          });
+        } else {
+          toast({
+            title: "High score achieved!",
+            description: `Your score of ${finalScore.toLocaleString()} has been added to the leaderboards!`,
+          });
+        }
+      } else {
+        throw new Error('Failed to submit score');
+      }
+    } catch (error) {
+      console.error('Score submission error:', error);
+      toast({
+        title: "Score submission failed",
+        description: "Unable to submit your score to the leaderboards. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmittingScore(false);
     }
-    
-    // Redraw the canvas after each game update
-    draw();
-  }, [gameState, generateFood, draw, score, highScore, level]);
+  }, [user, isSubmittingScore, toast]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -154,6 +136,86 @@ export default function Snake() {
       ctx.stroke();
     }
   }, []);
+
+  const checkCollision = useCallback((head: Position) => {
+    // Wall collision
+    if (head.x < 0 || head.x >= CANVAS_SIZE || head.y < 0 || head.y >= CANVAS_SIZE) {
+      return true;
+    }
+    // Self collision - skip the head (first segment) since it will move
+    for (let i = 1; i < snake.current.length; i++) {
+      const segment = snake.current[i];
+      if (head.x === segment.x && head.y === segment.y) {
+        return true;
+      }
+    }
+    return false;
+  }, []);
+
+  const updateGame = useCallback(() => {
+    if (gameState !== 'playing') return;
+
+    const head = { ...snake.current[0] };
+    head.x += direction.current.x;
+    head.y += direction.current.y;
+
+    // Check if we're eating food this turn
+    const eatingFood = head.x === food.current.x && head.y === food.current.y;
+    
+    // Wall collision
+    if (head.x < 0 || head.x >= CANVAS_SIZE || head.y < 0 || head.y >= CANVAS_SIZE) {
+      setGameState('gameOver');
+      if (score > highScore) {
+        setHighScore(score);
+        localStorage.setItem('snake-high-score', score.toString());
+      }
+      // Submit score to leaderboards if user is logged in and score is meaningful
+      if (user && score > 0) {
+        submitScore(score, level);
+      }
+      return;
+    }
+    
+    // Self collision - if not eating food, ignore the tail since it will move
+    const ignoreIndex = eatingFood ? -1 : snake.current.length - 1;
+    for (let i = 1; i < snake.current.length; i++) {
+      if (i === ignoreIndex) continue; // Skip tail if it will be removed
+      const segment = snake.current[i];
+      if (head.x === segment.x && head.y === segment.y) {
+        setGameState('gameOver');
+        if (score > highScore) {
+          setHighScore(score);
+          localStorage.setItem('snake-high-score', score.toString());
+        }
+        // Submit score to leaderboards if user is logged in and score is meaningful
+        if (user && score > 0) {
+          submitScore(score, level);
+        }
+        return;
+      }
+    }
+
+    snake.current.unshift(head);
+
+    // Handle food collision
+    if (eatingFood) {
+      setScore(prev => {
+        const newScore = prev + 10;
+        // Increase level every 50 points
+        const newLevel = Math.floor(newScore / 50) + 1;
+        if (newLevel > level) {
+          setLevel(newLevel);
+        }
+        return newScore;
+      });
+      generateFood();
+    } else {
+      snake.current.pop();
+    }
+    
+    // Redraw the canvas after each game update
+    draw();
+  }, [gameState, generateFood, draw, score, highScore, level, user, submitScore]);
 
   const handleKeyPress = useCallback((e: KeyboardEvent) => {
     if (gameState !== 'playing') return;
@@ -207,6 +269,7 @@ export default function Snake() {
 
   useEffect(() => {
     if (gameState === 'playing') {
+      const currentSpeed = Math.max(60, INITIAL_SPEED - (level - 1) * SPEED_INCREASE);
       gameLoop.current = setInterval(() => {
         updateGame();
       }, currentSpeed);
@@ -221,7 +284,7 @@ export default function Snake() {
         clearInterval(gameLoop.current);
       }
     };
-  }, [gameState, updateGame, currentSpeed, level]);
+  }, [gameState, updateGame, level]);
 
   useEffect(() => {
     draw();
@@ -235,7 +298,7 @@ export default function Snake() {
           <p className="text-gray-300">Use arrow keys to control the snake. Avoid walls and yourself!</p>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-6 items-start justify-center">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start justify-center">
           <Card className="bg-gray-900 border-gray-700 p-6">
             <canvas
               ref={canvasRef}
@@ -287,6 +350,9 @@ export default function Snake() {
                 {gameState === 'gameOver' && (
                   <>
                     <p className="text-red-400 font-bold text-center">Game Over!</p>
+                    {isSubmittingScore && (
+                      <p className="text-yellow-400 text-sm text-center">Submitting score...</p>
+                    )}
                     <Button 
                       onClick={resetGame} 
                       className="w-full bg-brown hover:bg-brown/80"
@@ -317,6 +383,14 @@ export default function Snake() {
               </div>
             </div>
           </Card>
+
+          <div className="xl:block">
+            <Leaderboards 
+              gameName="snake" 
+              title="Snake" 
+              maxEntries={10}
+            />
+          </div>
         </div>
       </div>
     </div>
