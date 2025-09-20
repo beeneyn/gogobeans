@@ -72,7 +72,7 @@ export function GameCard({ game }: GameCardProps) {
   };
 
   return (
-    <Card className="overflow-hidden game-card-hover" data-testid={`card-game-${game.id}`}>
+    <Card className="overflow-hidden game-card-hover h-[420px] flex flex-col" data-testid={`card-game-${game.id}`}>
       <Link href={`/game/${game.id}`}>
         <CardHeader className="p-0 cursor-pointer">
           <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
@@ -90,7 +90,7 @@ export function GameCard({ game }: GameCardProps) {
         </CardHeader>
       </Link>
       
-      <CardContent className="p-4">
+      <CardContent className="p-4 flex-1">
         <div className="flex justify-between items-start mb-2">
           <Link href={`/game/${game.id}`} className="flex-1">
             <h3 className="font-semibold text-lg hover:text-primary cursor-pointer" data-testid={`text-title-${game.id}`}>
