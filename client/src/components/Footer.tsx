@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Globe } from "lucide-react";
 import { SiDiscord } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 
@@ -42,15 +42,27 @@ export function Footer() {
             <p className="text-sm text-muted-foreground mb-4" data-testid="text-footer-tagline">
               Made with love from dubblebean team❤️
             </p>
-            <Button 
-              size="sm"
-              className="gap-2 bg-[#5865f2] hover:bg-[#4752c4] text-white border-[#5865f2]"
-              onClick={() => window.open("https://discord.gg/qzmtuTswy8", "_blank")}
-              data-testid="button-discord"
-            >
-              <SiDiscord className="h-3 w-3" />
-              Join Discord
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button 
+                size="sm"
+                className="gap-2 bg-[#5865f2] hover:bg-[#4752c4] text-white border-[#5865f2]"
+                onClick={() => window.open("https://discord.gg/qzmtuTswy8", "_blank")}
+                data-testid="button-discord"
+              >
+                <SiDiscord className="h-3 w-3" />
+                Join Discord
+              </Button>
+              <Button 
+                size="sm"
+                variant="outline"
+                className="gap-2"
+                onClick={() => window.open("https://dubblebean.com", "_blank")}
+                data-testid="button-dubblebean"
+              >
+                <Globe className="h-3 w-3" />
+                dubblebean.com
+              </Button>
+            </div>
           </div>
         </div>
       </div>
