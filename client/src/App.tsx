@@ -19,6 +19,9 @@ import Pong from "@/pages/games/Pong";
 import Game2048 from "@/pages/games/Game2048";
 import FlappyBird from "@/pages/games/FlappyBird";
 import MemoryCards from "@/pages/games/MemoryCards";
+import Breakout from "@/pages/games/Breakout";
+import SpaceInvaders from "@/pages/games/SpaceInvaders";
+import EndlessRunner from "@/pages/games/EndlessRunner";
 
 function Router() {
   return (
@@ -35,6 +38,9 @@ function Router() {
       <Route path="/games/2048" component={Game2048} />
       <Route path="/games/flappy-bird" component={FlappyBird} />
       <Route path="/games/memory-cards" component={MemoryCards} />
+      <Route path="/games/breakout" component={Breakout} />
+      <Route path="/games/space-invaders" component={SpaceInvaders} />
+      <Route path="/games/endless-runner" component={EndlessRunner} />
       
       <Route component={NotFound} />
     </Switch>
