@@ -1,0 +1,280 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+
+interface Position {
+  x: number;
+  y: number;
+}
+
+export default function Snake() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [gameState, setGameState] = useState<'playing' | 'paused' | 'gameOver'>('paused');
+  const [score, setScore] = useState(0);
+  const [highScore, setHighScore] = useState(() => {
+    return parseInt(localStorage.getItem('snake-high-score') || '0');
+  });
+
+  // Game constants
+  const CANVAS_SIZE = 400;
+  const SNAKE_SIZE = 20;
+  const GAME_SPEED = 150;
+
+  // Game state
+  const snake = useRef<Position[]>([{ x: 200, y: 200 }]);
+  const direction = useRef<Position>({ x: 0, y: 0 });
+  const food = useRef<Position>({ x: 100, y: 100 });
+  const gameLoop = useRef<NodeJS.Timeout>();
+
+  const generateFood = useCallback(() => {
+    const maxPos = CANVAS_SIZE - SNAKE_SIZE;
+    food.current = {
+      x: Math.floor(Math.random() * (maxPos / SNAKE_SIZE)) * SNAKE_SIZE,
+      y: Math.floor(Math.random() * (maxPos / SNAKE_SIZE)) * SNAKE_SIZE,
+    };
+  }, []);
+
+  const checkCollision = useCallback((head: Position) => {
+    // Wall collision
+    if (head.x < 0 || head.x >= CANVAS_SIZE || head.y < 0 || head.y >= CANVAS_SIZE) {
+      return true;
+    }
+    // Self collision
+    for (let segment of snake.current) {
+      if (head.x === segment.x && head.y === segment.y) {
+        return true;
+      }
+    }
+    return false;
+  }, []);
+
+  const updateGame = useCallback(() => {
+    if (gameState !== 'playing') return;
+
+    const head = { ...snake.current[0] };
+    head.x += direction.current.x;
+    head.y += direction.current.y;
+
+    if (checkCollision(head)) {
+      setGameState('gameOver');
+      if (score > highScore) {
+        setHighScore(score);
+        localStorage.setItem('snake-high-score', score.toString());
+      }
+      return;
+    }
+
+    snake.current.unshift(head);
+
+    // Check food collision
+    if (head.x === food.current.x && head.y === food.current.y) {
+      setScore(prev => prev + 10);
+      generateFood();
+    } else {
+      snake.current.pop();
+    }
+  }, [gameState, score, highScore, checkCollision, generateFood]);
+
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Clear canvas
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+    // Draw snake
+    ctx.fillStyle = '#7C3626';
+    snake.current.forEach((segment, index) => {
+      if (index === 0) {
+        // Head is slightly different color
+        ctx.fillStyle = '#A0522D';
+      } else {
+        ctx.fillStyle = '#7C3626';
+      }
+      ctx.fillRect(segment.x, segment.y, SNAKE_SIZE, SNAKE_SIZE);
+    });
+
+    // Draw food
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(food.current.x, food.current.y, SNAKE_SIZE, SNAKE_SIZE);
+
+    // Draw grid lines
+    ctx.strokeStyle = '#333333';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= CANVAS_SIZE; i += SNAKE_SIZE) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, CANVAS_SIZE);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(CANVAS_SIZE, i);
+      ctx.stroke();
+    }
+  }, []);
+
+  const handleKeyPress = useCallback((e: KeyboardEvent) => {
+    if (gameState !== 'playing') return;
+
+    const { x: currentX, y: currentY } = direction.current;
+    
+    switch (e.key) {
+      case 'ArrowUp':
+        if (currentY === 0) direction.current = { x: 0, y: -SNAKE_SIZE };
+        break;
+      case 'ArrowDown':
+        if (currentY === 0) direction.current = { x: 0, y: SNAKE_SIZE };
+        break;
+      case 'ArrowLeft':
+        if (currentX === 0) direction.current = { x: -SNAKE_SIZE, y: 0 };
+        break;
+      case 'ArrowRight':
+        if (currentX === 0) direction.current = { x: SNAKE_SIZE, y: 0 };
+        break;
+      case ' ':
+        e.preventDefault();
+        setGameState('paused');
+        break;
+    }
+  }, [gameState]);
+
+  const startGame = () => {
+    snake.current = [{ x: 200, y: 200 }];
+    direction.current = { x: 0, y: 0 };
+    setScore(0);
+    generateFood();
+    setGameState('playing');
+  };
+
+  const resumeGame = () => {
+    setGameState('playing');
+  };
+
+  const resetGame = () => {
+    if (gameLoop.current) {
+      clearInterval(gameLoop.current);
+    }
+    startGame();
+  };
+
+  useEffect(() => {
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [handleKeyPress]);
+
+  useEffect(() => {
+    if (gameState === 'playing') {
+      gameLoop.current = setInterval(() => {
+        updateGame();
+      }, GAME_SPEED);
+    } else {
+      if (gameLoop.current) {
+        clearInterval(gameLoop.current);
+      }
+    }
+
+    return () => {
+      if (gameLoop.current) {
+        clearInterval(gameLoop.current);
+      }
+    };
+  }, [gameState, updateGame]);
+
+  useEffect(() => {
+    draw();
+  }, [draw, gameState]);
+
+  return (
+    <div className="min-h-screen bg-black text-white p-4">
+      <div className="max-w-2xl mx-auto">
+        <div className="text-center mb-6">
+          <h1 className="text-4xl font-bold text-white mb-2">Snake</h1>
+          <p className="text-gray-300">Use arrow keys to control the snake. Avoid walls and yourself!</p>
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-6 items-start justify-center">
+          <Card className="bg-gray-900 border-gray-700 p-6">
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_SIZE}
+              height={CANVAS_SIZE}
+              className="border-2 border-gray-600 rounded-lg"
+              data-testid="canvas-snake-game"
+            />
+          </Card>
+
+          <Card className="bg-gray-900 border-gray-700 p-6 min-w-[200px]">
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xl font-bold text-white mb-2">Score</h3>
+                <p className="text-2xl font-mono text-yellow-400" data-testid="text-current-score">{score}</p>
+              </div>
+              
+              <div>
+                <h3 className="text-xl font-bold text-white mb-2">High Score</h3>
+                <p className="text-xl font-mono text-orange-400" data-testid="text-high-score">{highScore}</p>
+              </div>
+
+              <div className="space-y-2">
+                {gameState === 'paused' && snake.current.length === 1 && (
+                  <Button 
+                    onClick={startGame} 
+                    className="w-full bg-brown hover:bg-brown/80"
+                    data-testid="button-start-game"
+                  >
+                    Start Game
+                  </Button>
+                )}
+                
+                {gameState === 'paused' && snake.current.length > 1 && (
+                  <Button 
+                    onClick={resumeGame} 
+                    className="w-full bg-brown hover:bg-brown/80"
+                    data-testid="button-resume-game"
+                  >
+                    Resume
+                  </Button>
+                )}
+                
+                {gameState === 'gameOver' && (
+                  <>
+                    <p className="text-red-400 font-bold text-center">Game Over!</p>
+                    <Button 
+                      onClick={resetGame} 
+                      className="w-full bg-brown hover:bg-brown/80"
+                      data-testid="button-restart-game"
+                    >
+                      Play Again
+                    </Button>
+                  </>
+                )}
+                
+                {gameState === 'playing' && (
+                  <Button 
+                    onClick={() => setGameState('paused')} 
+                    className="w-full bg-gray-600 hover:bg-gray-500"
+                    data-testid="button-pause-game"
+                  >
+                    Pause
+                  </Button>
+                )}
+              </div>
+
+              <div className="mt-6 text-sm text-gray-400">
+                <h4 className="font-bold mb-2">Controls:</h4>
+                <ul className="space-y-1">
+                  <li>↑ ↓ ← → Move</li>
+                  <li>Space: Pause</li>
+                </ul>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
