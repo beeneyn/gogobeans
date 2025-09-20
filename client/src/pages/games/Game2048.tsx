@@ -14,8 +14,17 @@ interface TileState {
 type TileGrid = TileState[][];
 
 export default function Game2048() {
-  const [grid, setGrid] = useState<Grid>(() => initializeGrid());
-  const [tileGrid, setTileGrid] = useState<TileGrid>(() => initializeTileGrid());
+  // Create shared initial grids to ensure synchronization
+  const initialGridData = (() => {
+    const initialGrid = initializeGrid();
+    return {
+      grid: initialGrid,
+      tileGrid: initializeTileGridFrom(initialGrid)
+    };
+  })();
+
+  const [grid, setGrid] = useState<Grid>(initialGridData.grid);
+  const [tileGrid, setTileGrid] = useState<TileGrid>(initialGridData.tileGrid);
   const [score, setScore] = useState(0);
   const [scoreIncrement, setScoreIncrement] = useState(0);
   const [bestScore, setBestScore] = useState(() => {
@@ -32,8 +41,7 @@ export default function Game2048() {
     return newGrid;
   }
 
-  function initializeTileGrid(): TileGrid {
-    const grid = initializeGrid();
+  function initializeTileGridFrom(grid: Grid): TileGrid {
     return grid.map((row, i) => 
       row.map((cell, j) => ({
         value: cell,
@@ -43,7 +51,12 @@ export default function Game2048() {
     );
   }
 
-  function addRandomTile(grid: Grid): void {
+  function initializeTileGrid(): TileGrid {
+    const grid = initializeGrid();
+    return initializeTileGridFrom(grid);
+  }
+
+  function addRandomTile(grid: Grid): [number, number] | null {
     const emptyCells: Array<[number, number]> = [];
     
     for (let i = 0; i < 4; i++) {
@@ -58,12 +71,15 @@ export default function Game2048() {
       const randomIndex = Math.floor(Math.random() * emptyCells.length);
       const [row, col] = emptyCells[randomIndex];
       grid[row][col] = Math.random() < 0.9 ? 2 : 4;
+      return [row, col];
     }
+    return null;
   }
 
-  function moveLeft(grid: Grid): { newGrid: Grid; points: number } {
+  function moveLeft(grid: Grid): { newGrid: Grid; points: number; mergedPositions: Array<[number, number]> } {
     let points = 0;
-    const newGrid = grid.map(row => {
+    const mergedPositions: Array<[number, number]> = [];
+    const newGrid = grid.map((row, rowIndex) => {
       // Filter out zeros and move tiles left
       const filtered = row.filter(cell => cell !== 0);
       
@@ -75,6 +91,9 @@ export default function Game2048() {
           const mergedValue = filtered[i] * 2;
           merged.push(mergedValue);
           points += mergedValue;
+          
+          // Track merged position (left tile position after filtering)
+          mergedPositions.push([rowIndex, merged.length - 1]);
           
           if (mergedValue === 2048 && !hasWon) {
             setHasWon(true);
@@ -96,7 +115,7 @@ export default function Game2048() {
       return merged;
     });
     
-    return { newGrid, points };
+    return { newGrid, points, mergedPositions };
   }
 
   function rotateGrid(grid: Grid): Grid {
@@ -165,24 +184,27 @@ export default function Game2048() {
       workingGrid = rotateGrid(workingGrid);
     }
     
-    const { newGrid: movedGrid, points } = moveLeft(workingGrid);
+    const { newGrid: movedGrid, points, mergedPositions } = moveLeft(workingGrid);
     
     // Rotate back
     let finalGrid = movedGrid;
+    let rotatedMergedPositions = mergedPositions;
     for (let i = 0; i < (4 - rotations) % 4; i++) {
       finalGrid = rotateGrid(finalGrid);
+      // Rotate merged positions back too
+      rotatedMergedPositions = rotatedMergedPositions.map(([row, col]) => [3 - col, row]);
     }
     
     // Check if move was valid (grid changed)
     if (!gridsEqual(grid, finalGrid)) {
       setIsAnimating(true);
       
-      // Update tile grid with animation states
+      // Update tile grid with merge animation states
       const newTileGrid = finalGrid.map((row, i) => 
         row.map((cell, j) => ({
           value: cell,
           isNew: false,
-          isMerged: false
+          isMerged: rotatedMergedPositions.some(([r, c]) => r === i && c === j)
         }))
       );
       
@@ -190,11 +212,11 @@ export default function Game2048() {
       
       // Add new tile after a short delay for animation
       setTimeout(() => {
-        addRandomTile(finalGrid);
+        const newTilePos = addRandomTile(finalGrid);
         const finalTileGrid = finalGrid.map((row, i) => 
           row.map((cell, j) => ({
             value: cell,
-            isNew: cell !== 0 && grid[i][j] === 0,
+            isNew: newTilePos ? newTilePos[0] === i && newTilePos[1] === j : false,
             isMerged: false
           }))
         );
@@ -258,7 +280,7 @@ export default function Game2048() {
   const restartGame = () => {
     const newGrid = initializeGrid();
     setGrid(newGrid);
-    setTileGrid(initializeTileGrid());
+    setTileGrid(initializeTileGridFrom(newGrid));
     setScore(0);
     setScoreIncrement(0);
     setGameState('playing');

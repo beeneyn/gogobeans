@@ -24,8 +24,8 @@ export default function Snake() {
   });
   
   // Performance optimization refs
-  const speedRef = useRef(INITIAL_SPEED);
   const frameRequest = useRef<number>();
+  const currentSpeed = Math.max(60, INITIAL_SPEED - (level - 1) * SPEED_INCREASE);
 
   // Game state
   const snake = useRef<Position[]>([{ x: 200, y: 200 }]);
@@ -58,13 +58,16 @@ export default function Snake() {
 
   const updateGame = useCallback(() => {
     if (gameState !== 'playing') return;
-    console.log('Snake game: updateGame called', { gameState, direction: direction.current });
 
     const head = { ...snake.current[0] };
     head.x += direction.current.x;
     head.y += direction.current.y;
 
-    if (checkCollision(head)) {
+    // Check if we're eating food this turn
+    const eatingFood = head.x === food.current.x && head.y === food.current.y;
+    
+    // Wall collision
+    if (head.x < 0 || head.x >= CANVAS_SIZE || head.y < 0 || head.y >= CANVAS_SIZE) {
       setGameState('gameOver');
       if (score > highScore) {
         setHighScore(score);
@@ -72,19 +75,32 @@ export default function Snake() {
       }
       return;
     }
+    
+    // Self collision - if not eating food, ignore the tail since it will move
+    const ignoreIndex = eatingFood ? -1 : snake.current.length - 1;
+    for (let i = 1; i < snake.current.length; i++) {
+      if (i === ignoreIndex) continue; // Skip tail if it will be removed
+      const segment = snake.current[i];
+      if (head.x === segment.x && head.y === segment.y) {
+        setGameState('gameOver');
+        if (score > highScore) {
+          setHighScore(score);
+          localStorage.setItem('snake-high-score', score.toString());
+        }
+        return;
+      }
+    }
 
     snake.current.unshift(head);
 
-    // Check food collision
-    if (head.x === food.current.x && head.y === food.current.y) {
+    // Handle food collision
+    if (eatingFood) {
       setScore(prev => {
         const newScore = prev + 10;
         // Increase level every 50 points
         const newLevel = Math.floor(newScore / 50) + 1;
         if (newLevel > level) {
           setLevel(newLevel);
-          // Increase speed slightly
-          speedRef.current = Math.max(60, INITIAL_SPEED - (newLevel - 1) * SPEED_INCREASE);
         }
         return newScore;
       });
@@ -92,7 +108,10 @@ export default function Snake() {
     } else {
       snake.current.pop();
     }
-  }, [gameState, checkCollision, generateFood]);
+    
+    // Redraw the canvas after each game update
+    draw();
+  }, [gameState, generateFood, draw, score, highScore, level]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -137,7 +156,6 @@ export default function Snake() {
   }, []);
 
   const handleKeyPress = useCallback((e: KeyboardEvent) => {
-    console.log('Snake game: key pressed', e.key, { gameState });
     if (gameState !== 'playing') return;
 
     const { x: currentX, y: currentY } = direction.current;
@@ -163,15 +181,12 @@ export default function Snake() {
   }, [gameState]);
 
   const startGame = () => {
-    console.log('Snake game: startGame called');
     snake.current = [{ x: 200, y: 200 }];
     direction.current = { x: 0, y: 0 };
     setScore(0);
     setLevel(1);
-    speedRef.current = INITIAL_SPEED;
     generateFood();
     setGameState('playing');
-    console.log('Snake game: gameState set to playing');
   };
 
   const resumeGame = () => {
@@ -194,7 +209,7 @@ export default function Snake() {
     if (gameState === 'playing') {
       gameLoop.current = setInterval(() => {
         updateGame();
-      }, speedRef.current);
+      }, currentSpeed);
     } else {
       if (gameLoop.current) {
         clearInterval(gameLoop.current);
@@ -206,7 +221,7 @@ export default function Snake() {
         clearInterval(gameLoop.current);
       }
     };
-  }, [gameState, updateGame]);
+  }, [gameState, updateGame, currentSpeed, level]);
 
   useEffect(() => {
     draw();
