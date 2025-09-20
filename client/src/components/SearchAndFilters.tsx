@@ -278,7 +278,13 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
               <Badge
                 key={tag}
                 variant={selectedTags.includes(tag) ? "default" : "outline"}
-                className="cursor-pointer hover-elevate"
+                className={`cursor-pointer hover-elevate ${
+                  tag === "gogobeans original" 
+                    ? selectedTags.includes(tag) 
+                      ? "bg-brown text-white border-brown hover:bg-brown/80" 
+                      : "border-brown text-brown hover:bg-brown hover:text-white"
+                    : ""
+                }`}
                 onClick={() => toggleTag(tag)}
                 data-testid={`tag-filter-${tag}`}
               >

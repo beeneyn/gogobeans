@@ -309,7 +309,11 @@ export default function GameDetail() {
                       {game.tags && game.tags.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                           {game.tags.map((tag) => (
-                            <Badge key={tag} variant="secondary">
+                            <Badge 
+                              key={tag} 
+                              variant={tag === "gogobeans original" ? "default" : "secondary"}
+                              className={tag === "gogobeans original" ? "bg-brown text-white border-brown hover:bg-brown/80" : ""}
+                            >
                               {tag.replace(/-/g, ' ')}
                             </Badge>
                           ))}
@@ -367,7 +371,7 @@ export default function GameDetail() {
                                       {getLinkStatusBadge(status?.status || 'unknown')}
                                     </Badge>
                                     <span className="text-xs text-muted-foreground truncate">
-                                      {new URL(url).hostname}
+                                      {url.startsWith('/') ? 'Local Game' : new URL(url).hostname}
                                     </span>
                                   </div>
                                 </div>

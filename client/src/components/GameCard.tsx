@@ -120,7 +120,11 @@ export function GameCard({ game }: GameCardProps) {
         {game.tags && game.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-3">
             {game.tags.slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-xs">
+              <Badge 
+                key={tag} 
+                variant={tag === "gogobeans original" ? "default" : "secondary"} 
+                className={`text-xs ${tag === "gogobeans original" ? "bg-brown text-white border-brown hover:bg-brown/80" : ""}`}
+              >
                 {tag.replace(/-/g, ' ')}
               </Badge>
             ))}
