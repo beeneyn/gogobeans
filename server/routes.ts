@@ -13,9 +13,17 @@ interface AuthenticatedRequest extends Request {
 
 // Middleware for admin authentication
 const requireAdmin = async (req: AuthenticatedRequest, res: any, next: any) => {
+  console.log("🔍 DEBUG: Checking admin access");
+  console.log("🔍 Session exists:", !!req.session);
+  console.log("🔍 User in session:", !!req.session?.user);
+  console.log("🔍 User data:", req.session?.user);
+  console.log("🔍 Is admin flag:", req.session?.user?.is_admin);
+  
   if (!req.session?.user?.is_admin) {
+    console.log("❌ Admin access denied");
     return res.status(403).json({ error: "Admin access required" });
   }
+  console.log("✅ Admin access granted");
   next();
 };
 
@@ -64,7 +72,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const password_hash = await bcrypt.hash(password, 10);
       
       // Check if admin key is provided and valid
-      const is_admin = adminKey && adminKey === process.env.ADMIN_KEY;
+      const is_admin = Boolean(adminKey && adminKey === process.env.ADMIN_KEY);
 
       const user = await storage.createUser({
         username,

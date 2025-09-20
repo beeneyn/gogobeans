@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
+import type { Announcement } from "@shared/schema";
 
 export function AnnouncementBanner() {
   const [dismissed, setDismissed] = useState(false);
   
-  const { data: announcement } = useQuery({
+  const { data: announcement } = useQuery<Announcement | null>({
     queryKey: ["/api/announcements/active"],
     refetchInterval: 30000, // Refetch every 30 seconds to pick up changes
   });
@@ -20,7 +21,7 @@ export function AnnouncementBanner() {
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <div className="flex-1 text-center">
           <span className="text-sm font-medium" data-testid="text-announcement-message">
-            {announcement.message}
+            {announcement?.message}
           </span>
         </div>
         <button

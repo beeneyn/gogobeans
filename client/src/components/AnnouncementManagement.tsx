@@ -17,13 +17,13 @@ export function AnnouncementManagement() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editMessage, setEditMessage] = useState("");
 
-  const { data: announcements = [], isLoading } = useQuery({
+  const { data: announcements = [], isLoading } = useQuery<Announcement[]>({
     queryKey: ["/api/admin/announcements"],
   });
 
   const createMutation = useMutation({
     mutationFn: (data: { message: string; is_active: boolean }) =>
-      apiRequest("/api/admin/announcements", "POST", data),
+      apiRequest("POST", "/api/admin/announcements", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/announcements"] });
       queryClient.invalidateQueries({ queryKey: ["/api/announcements/active"] });
@@ -45,7 +45,7 @@ export function AnnouncementManagement() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, ...data }: { id: string; message?: string; is_active?: boolean }) =>
-      apiRequest(`/api/admin/announcements/${id}`, "PATCH", data),
+      apiRequest("PATCH", `/api/admin/announcements/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/announcements"] });
       queryClient.invalidateQueries({ queryKey: ["/api/announcements/active"] });
@@ -66,7 +66,7 @@ export function AnnouncementManagement() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/announcements/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/announcements/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/announcements"] });
       queryClient.invalidateQueries({ queryKey: ["/api/announcements/active"] });
@@ -195,7 +195,7 @@ export function AnnouncementManagement() {
 
           {/* Existing Announcements */}
           <div className="space-y-3" data-testid="announcements-list">
-            {announcements.map((announcement: Announcement) => (
+            {announcements.map((announcement) => (
               <div key={announcement.id} className="p-4 border rounded-md space-y-3">
                 {editingId === announcement.id ? (
                   <div className="space-y-3">
