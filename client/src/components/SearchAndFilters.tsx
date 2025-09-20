@@ -16,7 +16,7 @@ interface SearchAndFiltersProps {
 export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<"title" | "popular" | "favorites" | "mirrors">("title");
+  const [sortBy, setSortBy] = useState<"title" | "title-desc" | "popular" | "favorites" | "mirrors">("title");
   const [minClicks, setMinClicks] = useState<number>(0);
   const [minFavorites, setMinFavorites] = useState<number>(0);
   const [hasScreenshot, setHasScreenshot] = useState<"all" | "with" | "without">("all");
@@ -67,6 +67,9 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
         break;
       case "mirrors":
         filtered.sort((a, b) => (b.urls?.length || 0) - (a.urls?.length || 0));
+        break;
+      case "title-desc":
+        filtered.sort((a, b) => b.title.localeCompare(a.title));
         break;
       case "title":
       default:
@@ -175,7 +178,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                 {/* Screenshot Filter */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Visual Content</label>
-                  <Select value={hasScreenshot} onValueChange={setHasScreenshot}>
+                  <Select value={hasScreenshot} onValueChange={(value: "all" | "with" | "without") => setHasScreenshot(value)}>
                     <SelectTrigger data-testid="select-screenshot">
                       <SelectValue />
                     </SelectTrigger>
@@ -190,12 +193,13 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                 {/* Sort By */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Sort By</label>
-                  <Select value={sortBy} onValueChange={(value: "title" | "popular" | "favorites" | "mirrors") => setSortBy(value)}>
+                  <Select value={sortBy} onValueChange={(value: "title" | "title-desc" | "popular" | "favorites" | "mirrors") => setSortBy(value)}>
                     <SelectTrigger data-testid="select-sort">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="title">Title (A-Z)</SelectItem>
+                      <SelectItem value="title-desc">Title (Z-A)</SelectItem>
                       <SelectItem value="popular">Most Popular</SelectItem>
                       <SelectItem value="favorites">Most Favorites</SelectItem>
                       <SelectItem value="mirrors">Most Mirrors</SelectItem>
@@ -222,6 +226,16 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
             className="text-xs sm:text-sm"
           >
             A-Z
+          </Button>
+          
+          <Button
+            variant={sortBy === "title-desc" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSortBy("title-desc")}
+            data-testid="button-sort-title-desc"
+            className="text-xs sm:text-sm"
+          >
+            Z-A
           </Button>
           
           <Button
