@@ -12,6 +12,14 @@ import Admin from "@/pages/Admin";
 import GameDetail from "@/pages/GameDetail";
 import NotFound from "@/pages/not-found";
 
+// Import games
+import Snake from "@/pages/games/Snake";
+import Tetris from "@/pages/games/Tetris";
+import Pong from "@/pages/games/Pong";
+import Game2048 from "@/pages/games/Game2048";
+import FlappyBird from "@/pages/games/FlappyBird";
+import MemoryCards from "@/pages/games/MemoryCards";
+
 function Router() {
   return (
     <Switch>
@@ -19,6 +27,15 @@ function Router() {
       <Route path="/submit" component={Submit} />
       <Route path="/admin" component={Admin} />
       <Route path="/game/:id" component={GameDetail} />
+      
+      {/* Game routes */}
+      <Route path="/games/snake" component={Snake} />
+      <Route path="/games/tetris" component={Tetris} />
+      <Route path="/games/pong" component={Pong} />
+      <Route path="/games/2048" component={Game2048} />
+      <Route path="/games/flappy-bird" component={FlappyBird} />
+      <Route path="/games/memory-cards" component={MemoryCards} />
+      
       <Route component={NotFound} />
     </Switch>
   );
