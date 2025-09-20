@@ -1,7 +1,8 @@
-import { ExternalLink, Shield, Plus } from "lucide-react";
+import { Shield, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "wouter";
+import { AuthButtons } from "@/components/AuthButtons";
 
 export function Header() {
   const { isAdmin } = useAuth();
@@ -43,6 +44,8 @@ export function Header() {
               </Link>
             </Button>
           )}
+
+          <AuthButtons />
         </div>
       </div>
     </header>

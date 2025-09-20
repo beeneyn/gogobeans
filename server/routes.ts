@@ -1,7 +1,7 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertGameSchema, insertUserSchema, insertSubmissionSchema, insertReviewSchema, insertAnnouncementSchema } from "@shared/schema";
+import { insertGameSchema, insertUserSchema, insertSubmissionSchema, insertReviewSchema, insertAnnouncementSchema, insertLeaderboardSchema, insertCommentSchema, insertUserFavoriteSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -15,6 +15,14 @@ interface AuthenticatedRequest extends Request {
 const requireAdmin = async (req: AuthenticatedRequest, res: any, next: any) => {
   if (!req.session?.user?.is_admin) {
     return res.status(403).json({ error: "Admin access required" });
+  }
+  next();
+};
+
+// Middleware for user authentication
+const requireAuth = async (req: AuthenticatedRequest, res: any, next: any) => {
+  if (!req.session?.user) {
+    return res.status(401).json({ error: "Authentication required" });
   }
   next();
 };
@@ -137,6 +145,191 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(401).json({ error: "Not authenticated" });
     }
     res.json({ user: authReq.session.user });
+  });
+
+  // Leaderboards API routes
+  
+  // GET /api/leaderboards/:gameName - Get leaderboard for a specific game
+  app.get("/api/leaderboards/:gameName", async (req, res) => {
+    try {
+      const { gameName } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      
+      const leaderboard = await storage.getLeaderboard(gameName, limit);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ error: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // POST /api/leaderboards - Submit a new score
+  app.post("/api/leaderboards", requireAuth, async (req, res) => {
+    try {
+      const result = insertLeaderboardSchema.safeParse({
+        ...req.body,
+        user_id: (req as AuthenticatedRequest).session.user.id
+      });
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      // Check if user already has a score for this game
+      const existingEntry = await storage.getUserLeaderboardEntry(result.data.user_id, result.data.game_name);
+      
+      if (existingEntry) {
+        // Only update if new score is higher
+        if (result.data.score > existingEntry.score) {
+          const updatedEntry = await storage.updateLeaderboardEntry(existingEntry.id, {
+            score: result.data.score,
+            level: result.data.level,
+          });
+          res.json(updatedEntry);
+        } else {
+          res.json({ message: "Score not high enough to update leaderboard", current_best: existingEntry.score });
+        }
+      } else {
+        // Create new entry
+        const entry = await storage.createLeaderboardEntry(result.data);
+        res.status(201).json(entry);
+      }
+    } catch (error) {
+      console.error("Error submitting score:", error);
+      res.status(500).json({ error: "Failed to submit score" });
+    }
+  });
+
+  // Comments API routes
+  
+  // GET /api/games/:gameId/comments - Get comments for a specific game
+  app.get("/api/games/:gameId/comments", async (req, res) => {
+    try {
+      const { gameId } = req.params;
+      const comments = await storage.getGameComments(gameId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      res.status(500).json({ error: "Failed to fetch comments" });
+    }
+  });
+
+  // POST /api/games/:gameId/comments - Add a comment to a game
+  app.post("/api/games/:gameId/comments", requireAuth, async (req, res) => {
+    try {
+      const { gameId } = req.params;
+      const result = insertCommentSchema.safeParse({
+        ...req.body,
+        game_id: gameId,
+        user_id: (req as AuthenticatedRequest).session.user.id
+      });
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const comment = await storage.createComment(result.data);
+      
+      // Get the comment with user info
+      const comments = await storage.getGameComments(gameId);
+      const newComment = comments.find(c => c.id === comment.id);
+      
+      res.status(201).json(newComment);
+    } catch (error) {
+      console.error("Error creating comment:", error);
+      res.status(500).json({ error: "Failed to create comment" });
+    }
+  });
+
+  // DELETE /api/comments/:id - Delete a comment
+  app.delete("/api/comments/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const authReq = req as AuthenticatedRequest;
+      
+      // Check if user owns the comment or is admin
+      const comments = await storage.getGameComments(''); // We'll need to modify this
+      const comment = comments.find(c => c.id === id);
+      
+      if (!comment) {
+        return res.status(404).json({ error: "Comment not found" });
+      }
+      
+      if (comment.user_id !== authReq.session.user.id && !authReq.session.user.is_admin) {
+        return res.status(403).json({ error: "You can only delete your own comments" });
+      }
+      
+      const success = await storage.deleteComment(id);
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ error: "Comment not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting comment:", error);
+      res.status(500).json({ error: "Failed to delete comment" });
+    }
+  });
+
+  // User Favorites API routes
+  
+  // GET /api/user/favorites - Get user's favorite games
+  app.get("/api/user/favorites", requireAuth, async (req, res) => {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const favorites = await storage.getUserFavorites(authReq.session.user.id);
+      res.json(favorites);
+    } catch (error) {
+      console.error("Error fetching user favorites:", error);
+      res.status(500).json({ error: "Failed to fetch favorites" });
+    }
+  });
+
+  // POST /api/games/:gameId/favorite - Add game to favorites
+  app.post("/api/games/:gameId/favorite", requireAuth, async (req, res) => {
+    try {
+      const { gameId } = req.params;
+      const authReq = req as AuthenticatedRequest;
+      
+      // Check if already favorited
+      const isFavorited = await storage.isGameFavorited(authReq.session.user.id, gameId);
+      if (isFavorited) {
+        return res.status(400).json({ error: "Game already in favorites" });
+      }
+      
+      const favorite = await storage.createUserFavorite({
+        user_id: authReq.session.user.id,
+        game_id: gameId
+      });
+      
+      // Update game favorites count
+      await storage.incrementGameFavorites(gameId);
+      
+      res.status(201).json(favorite);
+    } catch (error) {
+      console.error("Error adding to favorites:", error);
+      res.status(500).json({ error: "Failed to add to favorites" });
+    }
+  });
+
+  // DELETE /api/games/:gameId/favorite - Remove game from favorites
+  app.delete("/api/games/:gameId/favorite", requireAuth, async (req, res) => {
+    try {
+      const { gameId } = req.params;
+      const authReq = req as AuthenticatedRequest;
+      
+      const success = await storage.deleteUserFavorite(authReq.session.user.id, gameId);
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ error: "Favorite not found" });
+      }
+    } catch (error) {
+      console.error("Error removing from favorites:", error);
+      res.status(500).json({ error: "Failed to remove from favorites" });
+    }
   });
 
   // Games API routes

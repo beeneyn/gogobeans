@@ -121,6 +121,80 @@ export const insertAnnouncementSchema = createInsertSchema(announcements).pick({
   message: z.string().min(1, "Announcement message is required"),
 });
 
+// Leaderboards for local games
+export const leaderboards = pgTable("leaderboards", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: varchar("user_id").references(() => users.id).notNull(),
+  game_name: text("game_name").notNull(), // 'snake', '2048', 'tetris'
+  score: integer("score").notNull(),
+  level: integer("level").default(1), // for games with levels
+  achieved_at: timestamp("achieved_at").defaultNow().notNull(),
+});
+
+// User sessions for authentication
+export const sessions = pgTable("sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: varchar("user_id").references(() => users.id).notNull(),
+  expires_at: timestamp("expires_at").notNull(),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Comments on games (separate from reviews)
+export const comments = pgTable("comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  game_id: varchar("game_id").references(() => games.id).notNull(),
+  user_id: varchar("user_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// User favorites
+export const user_favorites = pgTable("user_favorites", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: varchar("user_id").references(() => users.id).notNull(),
+  game_id: varchar("game_id").references(() => games.id).notNull(),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertLeaderboardSchema = createInsertSchema(leaderboards).pick({
+  user_id: true,
+  game_name: true,
+  score: true,
+  level: true,
+}).extend({
+  game_name: z.enum(['snake', '2048', 'tetris', 'breakout', 'pong', 'frogger', 'asteroids', 'pacman', 'space-invaders']),
+  score: z.number().min(0, "Score must be non-negative"),
+  level: z.number().min(1, "Level must be at least 1").optional(),
+});
+
+export const insertSessionSchema = createInsertSchema(sessions).pick({
+  user_id: true,
+  expires_at: true,
+});
+
+export const insertCommentSchema = createInsertSchema(comments).pick({
+  game_id: true,
+  user_id: true,
+  content: true,
+}).extend({
+  content: z.string().min(1, "Comment cannot be empty").max(1000, "Comment too long"),
+});
+
+export const insertUserFavoriteSchema = createInsertSchema(user_favorites).pick({
+  user_id: true,
+  game_id: true,
+});
+
+export type InsertLeaderboard = z.infer<typeof insertLeaderboardSchema>;
+export type Leaderboard = typeof leaderboards.$inferSelect;
+export type InsertSession = z.infer<typeof insertSessionSchema>;
+export type Session = typeof sessions.$inferSelect;
+export type InsertComment = z.infer<typeof insertCommentSchema>;
+export type Comment = typeof comments.$inferSelect;
+export type InsertUserFavorite = z.infer<typeof insertUserFavoriteSchema>;
+export type UserFavorite = typeof user_favorites.$inferSelect;
+
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type Review = typeof reviews.$inferSelect;
 export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;

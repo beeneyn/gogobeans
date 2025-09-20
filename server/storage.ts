@@ -1,6 +1,6 @@
-import { games, users, submissions, reviews, announcements, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement } from "@shared/schema";
+import { games, users, submissions, reviews, announcements, leaderboards, sessions, comments, user_favorites, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement, type Leaderboard, type InsertLeaderboard, type Session, type InsertSession, type Comment, type InsertComment, type UserFavorite, type InsertUserFavorite } from "@shared/schema";
 import { db } from "./db";
-import { eq, sql, desc } from "drizzle-orm";
+import { eq, sql, desc, and } from "drizzle-orm";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -46,6 +46,31 @@ export interface IStorage {
   createAnnouncement(announcement: InsertAnnouncement): Promise<Announcement>;
   updateAnnouncement(id: string, announcement: Partial<InsertAnnouncement>): Promise<Announcement | undefined>;
   deleteAnnouncement(id: string): Promise<boolean>;
+
+  // Leaderboards
+  getLeaderboard(gameName: string, limit?: number): Promise<(Leaderboard & { user: User })[]>;
+  getUserLeaderboardEntry(userId: string, gameName: string): Promise<Leaderboard | undefined>;
+  createLeaderboardEntry(entry: InsertLeaderboard): Promise<Leaderboard>;
+  updateLeaderboardEntry(id: string, entry: Partial<InsertLeaderboard>): Promise<Leaderboard | undefined>;
+  
+  // Sessions
+  getSession(id: string): Promise<Session | undefined>;
+  getUserSession(userId: string): Promise<Session | undefined>;
+  createSession(session: InsertSession): Promise<Session>;
+  deleteSession(id: string): Promise<boolean>;
+  deleteExpiredSessions(): Promise<number>;
+  
+  // Comments
+  getGameComments(gameId: string): Promise<(Comment & { user: User })[]>;
+  createComment(comment: InsertComment): Promise<Comment>;
+  deleteComment(id: string): Promise<boolean>;
+  updateComment(id: string, content: string): Promise<Comment | undefined>;
+  
+  // User Favorites
+  getUserFavorites(userId: string): Promise<(UserFavorite & { game: Game })[]>;
+  createUserFavorite(favorite: InsertUserFavorite): Promise<UserFavorite>;
+  deleteUserFavorite(userId: string, gameId: string): Promise<boolean>;
+  isGameFavorited(userId: string, gameId: string): Promise<boolean>;
 }
 
 // rewrite MemStorage to DatabaseStorage
@@ -297,6 +322,206 @@ export class DatabaseStorage implements IStorage {
       .where(eq(announcements.id, id))
       .returning({ id: announcements.id });
     return result.length > 0;
+  }
+
+  // Leaderboards
+  async getLeaderboard(gameName: string, limit: number = 10): Promise<(Leaderboard & { user: User })[]> {
+    const leaderboardEntries = await db
+      .select({
+        id: leaderboards.id,
+        user_id: leaderboards.user_id,
+        game_name: leaderboards.game_name,
+        score: leaderboards.score,
+        level: leaderboards.level,
+        achieved_at: leaderboards.achieved_at,
+        user: {
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          password_hash: users.password_hash,
+          is_admin: users.is_admin,
+          created_at: users.created_at,
+        }
+      })
+      .from(leaderboards)
+      .innerJoin(users, eq(leaderboards.user_id, users.id))
+      .where(eq(leaderboards.game_name, gameName))
+      .orderBy(desc(leaderboards.score))
+      .limit(limit);
+    return leaderboardEntries;
+  }
+
+  async getUserLeaderboardEntry(userId: string, gameName: string): Promise<Leaderboard | undefined> {
+    const [entry] = await db
+      .select()
+      .from(leaderboards)
+      .where(and(eq(leaderboards.user_id, userId), eq(leaderboards.game_name, gameName)))
+      .orderBy(desc(leaderboards.score))
+      .limit(1);
+    return entry || undefined;
+  }
+
+  async createLeaderboardEntry(insertEntry: InsertLeaderboard): Promise<Leaderboard> {
+    const [entry] = await db
+      .insert(leaderboards)
+      .values(insertEntry)
+      .returning();
+    return entry;
+  }
+
+  async updateLeaderboardEntry(id: string, updateData: Partial<InsertLeaderboard>): Promise<Leaderboard | undefined> {
+    const [entry] = await db
+      .update(leaderboards)
+      .set(updateData)
+      .where(eq(leaderboards.id, id))
+      .returning();
+    return entry || undefined;
+  }
+
+  // Sessions
+  async getSession(id: string): Promise<Session | undefined> {
+    const [session] = await db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.id, id), sql`${sessions.expires_at} > NOW()`));
+    return session || undefined;
+  }
+
+  async getUserSession(userId: string): Promise<Session | undefined> {
+    const [session] = await db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.user_id, userId), sql`${sessions.expires_at} > NOW()`))
+      .orderBy(desc(sessions.created_at))
+      .limit(1);
+    return session || undefined;
+  }
+
+  async createSession(insertSession: InsertSession): Promise<Session> {
+    const [session] = await db
+      .insert(sessions)
+      .values(insertSession)
+      .returning();
+    return session;
+  }
+
+  async deleteSession(id: string): Promise<boolean> {
+    const result = await db
+      .delete(sessions)
+      .where(eq(sessions.id, id))
+      .returning({ id: sessions.id });
+    return result.length > 0;
+  }
+
+  async deleteExpiredSessions(): Promise<number> {
+    const result = await db
+      .delete(sessions)
+      .where(sql`${sessions.expires_at} <= NOW()`)
+      .returning({ id: sessions.id });
+    return result.length;
+  }
+
+  // Comments
+  async getGameComments(gameId: string): Promise<(Comment & { user: User })[]> {
+    const gameComments = await db
+      .select({
+        id: comments.id,
+        game_id: comments.game_id,
+        user_id: comments.user_id,
+        content: comments.content,
+        created_at: comments.created_at,
+        updated_at: comments.updated_at,
+        user: {
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          password_hash: users.password_hash,
+          is_admin: users.is_admin,
+          created_at: users.created_at,
+        }
+      })
+      .from(comments)
+      .innerJoin(users, eq(comments.user_id, users.id))
+      .where(eq(comments.game_id, gameId))
+      .orderBy(desc(comments.created_at));
+    return gameComments;
+  }
+
+  async createComment(insertComment: InsertComment): Promise<Comment> {
+    const [comment] = await db
+      .insert(comments)
+      .values(insertComment)
+      .returning();
+    return comment;
+  }
+
+  async deleteComment(id: string): Promise<boolean> {
+    const result = await db
+      .delete(comments)
+      .where(eq(comments.id, id))
+      .returning({ id: comments.id });
+    return result.length > 0;
+  }
+
+  async updateComment(id: string, content: string): Promise<Comment | undefined> {
+    const [comment] = await db
+      .update(comments)
+      .set({ content, updated_at: new Date() })
+      .where(eq(comments.id, id))
+      .returning();
+    return comment || undefined;
+  }
+
+  // User Favorites
+  async getUserFavorites(userId: string): Promise<(UserFavorite & { game: Game })[]> {
+    const userFavorites = await db
+      .select({
+        id: user_favorites.id,
+        user_id: user_favorites.user_id,
+        game_id: user_favorites.game_id,
+        created_at: user_favorites.created_at,
+        game: {
+          id: games.id,
+          title: games.title,
+          urls: games.urls,
+          description: games.description,
+          thumbnail: games.thumbnail,
+          screenshot: games.screenshot,
+          tags: games.tags,
+          click_count: games.click_count,
+          favorites_count: games.favorites_count,
+        }
+      })
+      .from(user_favorites)
+      .innerJoin(games, eq(user_favorites.game_id, games.id))
+      .where(eq(user_favorites.user_id, userId))
+      .orderBy(desc(user_favorites.created_at));
+    return userFavorites;
+  }
+
+  async createUserFavorite(insertFavorite: InsertUserFavorite): Promise<UserFavorite> {
+    const [favorite] = await db
+      .insert(user_favorites)
+      .values(insertFavorite)
+      .returning();
+    return favorite;
+  }
+
+  async deleteUserFavorite(userId: string, gameId: string): Promise<boolean> {
+    const result = await db
+      .delete(user_favorites)
+      .where(and(eq(user_favorites.user_id, userId), eq(user_favorites.game_id, gameId)))
+      .returning({ id: user_favorites.id });
+    return result.length > 0;
+  }
+
+  async isGameFavorited(userId: string, gameId: string): Promise<boolean> {
+    const [favorite] = await db
+      .select({ id: user_favorites.id })
+      .from(user_favorites)
+      .where(and(eq(user_favorites.user_id, userId), eq(user_favorites.game_id, gameId)))
+      .limit(1);
+    return !!favorite;
   }
 }
 
