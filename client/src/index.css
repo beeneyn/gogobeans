@@ -1,3 +1,5 @@
+@import url("https://fonts.bunny.net/css?family=sixtyfour:400");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -428,5 +430,73 @@
 
   .animate-score-popup {
     animation: scorePopup 1s ease-out forwards;
+  }
+
+  /* Flip text animation from CodePen */
+  .flip-text {
+    --clr-1: #7C3626;
+    --clr-2: white;
+    --translate-distance: 1lh;
+    --duration: 3s;
+    --timing-function: cubic-bezier(0.66, 0, 0.34, 1);
+
+    overflow-y: hidden;
+    width: min(100%, 1200px);
+    margin-inline: auto;
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 0;
+    font-size: clamp(1rem, 4.5vw + 0.05rem, 5rem);
+    font-weight: 700;
+    color: var(--clr-1);
+    line-height: 1;
+    font-family: "Sixtyfour", monospace;
+    align-content: center;
+  }
+
+  .flip-text > * {
+    --delay: calc(var(--i) * 100ms);
+    --translate: calc(var(--translate-distance) * 2);
+
+    display: grid;
+    place-content: center;
+  }
+
+  @media not (prefers-reduced-motion) {
+    .flip-text > * {
+      animation-name: flip-transform, flip-translate;
+      animation-duration: var(--duration);
+      animation-timing-function: var(--timing-function);
+      animation-iteration-count: infinite;
+      animation-delay: var(--delay);
+    }
+  }
+
+  @keyframes flip-transform {
+    0%, 10% {
+      transform: rotateX(0deg);
+    }
+    40%, 60% {
+      transform: rotateX(180deg);
+    }
+    90%, 100% {
+      transform: rotateX(0deg);
+    }
+  }
+
+  @keyframes flip-translate {
+    0%, 10% {
+      color: var(--clr-1);
+      transform: translateY(0%);
+    }
+    40%, 60% {
+      color: var(--clr-2);
+      transform: translateY(var(--translate));
+    }
+    90%, 100% {
+      color: var(--clr-1);
+      transform: translateY(0%);
+    }
   }
 }
