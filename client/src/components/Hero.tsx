@@ -215,17 +215,6 @@ export function Hero() {
           <WildCardButton />
           
           <Button 
-            variant="outline" 
-            size="lg" 
-            className="bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm gap-2"
-            onClick={() => window.open("https://forms.google.com/", "_blank", "noopener,noreferrer")}
-            data-testid="button-hero-submit"
-          >
-            <ExternalLink className="h-5 w-5" />
-            Submit Your Game Website
-          </Button>
-          
-          <Button 
             size="lg" 
             className="gap-2"
             onClick={() => {
