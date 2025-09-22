@@ -1,7 +1,8 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertGameSchema, insertUserSchema, insertSubmissionSchema, insertReviewSchema, insertAnnouncementSchema, insertLeaderboardSchema, insertCommentSchema, insertUserFavoriteSchema } from "@shared/schema";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertGameSchema, insertSubmissionSchema, insertReviewSchema, insertAnnouncementSchema, insertLeaderboardSchema, insertCommentSchema, insertUserFavoriteSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -42,7 +43,22 @@ const registerSchema = z.object({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Authentication routes
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Legacy authentication routes (keeping for backward compatibility)
   
   // POST /api/auth/register - Register a new user
   app.post("/api/auth/register", async (req, res) => {

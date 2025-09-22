@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -32,13 +32,30 @@ export const insertGameSchema = createInsertSchema(games).pick({
 export type InsertGame = z.infer<typeof insertGameSchema>;
 export type Game = typeof games.$inferSelect;
 
+// Session storage table for Replit Auth (IMPORTANT: mandatory for Replit Auth)
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table updated for Replit Auth (IMPORTANT: mandatory for Replit Auth)
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  email: text("email").notNull().unique(),
-  password_hash: text("password_hash").notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  // Keep existing fields for backward compatibility
+  username: text("username").unique(),
+  password_hash: text("password_hash"),
   is_admin: boolean("is_admin").default(false).notNull(),
-  created_at: timestamp("created_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const submissions = pgTable("submissions", {
@@ -57,12 +74,7 @@ export const submissions = pgTable("submissions", {
   reviewed_at: timestamp("reviewed_at"),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  email: true,
-  password_hash: true,
-  is_admin: true,
-});
+// Remove old insertUserSchema that conflicts with Replit Auth requirements
 
 export const insertSubmissionSchema = createInsertSchema(submissions).pick({
   title: true,
@@ -131,8 +143,8 @@ export const leaderboards = pgTable("leaderboards", {
   achieved_at: timestamp("achieved_at").defaultNow().notNull(),
 });
 
-// User sessions for authentication
-export const sessions = pgTable("sessions", {
+// Legacy user sessions table - keeping for backward compatibility but renamed
+export const user_sessions = pgTable("user_sessions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   user_id: varchar("user_id").references(() => users.id).notNull(),
   expires_at: timestamp("expires_at").notNull(),
@@ -168,7 +180,15 @@ export const insertLeaderboardSchema = createInsertSchema(leaderboards).pick({
   level: z.number().min(1, "Level must be at least 1").optional(),
 });
 
-export const insertSessionSchema = createInsertSchema(sessions).pick({
+// Add Replit Auth user schemas
+export const insertUserSchema = createInsertSchema(users).pick({
+  email: true,
+  firstName: true,
+  lastName: true,
+  profileImageUrl: true,
+});
+
+export const insertUserSessionSchema = createInsertSchema(user_sessions).pick({
   user_id: true,
   expires_at: true,
 });
@@ -186,10 +206,13 @@ export const insertUserFavoriteSchema = createInsertSchema(user_favorites).pick(
   game_id: true,
 });
 
+// Add UpsertUser type for Replit Auth
+export type UpsertUser = typeof users.$inferInsert;
+
 export type InsertLeaderboard = z.infer<typeof insertLeaderboardSchema>;
 export type Leaderboard = typeof leaderboards.$inferSelect;
-export type InsertSession = z.infer<typeof insertSessionSchema>;
-export type Session = typeof sessions.$inferSelect;
+export type InsertUserSession = z.infer<typeof insertUserSessionSchema>;
+export type UserSession = typeof user_sessions.$inferSelect;
 export type InsertComment = z.infer<typeof insertCommentSchema>;
 export type Comment = typeof comments.$inferSelect;
 export type InsertUserFavorite = z.infer<typeof insertUserFavoriteSchema>;

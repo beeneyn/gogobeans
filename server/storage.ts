@@ -1,4 +1,4 @@
-import { games, users, submissions, reviews, announcements, leaderboards, sessions, comments, user_favorites, type Game, type InsertGame, type User, type InsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement, type Leaderboard, type InsertLeaderboard, type Session, type InsertSession, type Comment, type InsertComment, type UserFavorite, type InsertUserFavorite } from "@shared/schema";
+import { games, users, submissions, reviews, announcements, leaderboards, user_sessions, comments, user_favorites, type Game, type InsertGame, type User, type UpsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement, type Leaderboard, type InsertLeaderboard, type UserSession, type InsertUserSession, type Comment, type InsertComment, type UserFavorite, type InsertUserFavorite } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, desc, and } from "drizzle-orm";
 
@@ -20,9 +20,11 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-  updateUser(id: string, user: Partial<InsertUser>): Promise<User | undefined>;
+  createUser(user: any): Promise<User>;
+  updateUser(id: string, user: Partial<User>): Promise<User | undefined>;
   deleteUser(id: string): Promise<boolean>;
+  // IMPORTANT: Required for Replit Auth
+  upsertUser(user: UpsertUser): Promise<User>;
   
   // Submissions
   getSubmission(id: string): Promise<Submission | undefined>;
@@ -53,12 +55,11 @@ export interface IStorage {
   createLeaderboardEntry(entry: InsertLeaderboard): Promise<Leaderboard>;
   updateLeaderboardEntry(id: string, entry: Partial<InsertLeaderboard>): Promise<Leaderboard | undefined>;
   
-  // Sessions
-  getSession(id: string): Promise<Session | undefined>;
-  getUserSession(userId: string): Promise<Session | undefined>;
-  createSession(session: InsertSession): Promise<Session>;
-  deleteSession(id: string): Promise<boolean>;
-  deleteExpiredSessions(): Promise<number>;
+  // User Sessions (legacy)
+  getUserSession(userId: string): Promise<UserSession | undefined>;
+  createUserSession(session: InsertUserSession): Promise<UserSession>;
+  deleteUserSession(id: string): Promise<boolean>;
+  deleteExpiredUserSessions(): Promise<number>;
   
   // Comments
   getGameComments(gameId: string): Promise<(Comment & { user: User })[]>;
@@ -153,7 +154,23 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  // IMPORTANT: Required for Replit Auth
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async createUser(insertUser: any): Promise<User> {
     const [user] = await db
       .insert(users)
       .values(insertUser)
@@ -161,7 +178,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUser(id: string, updateData: Partial<InsertUser>): Promise<User | undefined> {
+  async updateUser(id: string, updateData: Partial<User>): Promise<User | undefined> {
     const [user] = await db
       .update(users)
       .set(updateData)
@@ -340,7 +357,7 @@ export class DatabaseStorage implements IStorage {
           email: users.email,
           password_hash: users.password_hash,
           is_admin: users.is_admin,
-          created_at: users.created_at,
+          createdAt: users.createdAt,
         }
       })
       .from(leaderboards)
@@ -378,46 +395,38 @@ export class DatabaseStorage implements IStorage {
     return entry || undefined;
   }
 
-  // Sessions
-  async getSession(id: string): Promise<Session | undefined> {
+  // User Sessions (legacy)
+  async getUserSession(userId: string): Promise<UserSession | undefined> {
     const [session] = await db
       .select()
-      .from(sessions)
-      .where(and(eq(sessions.id, id), sql`${sessions.expires_at} > NOW()`));
-    return session || undefined;
-  }
-
-  async getUserSession(userId: string): Promise<Session | undefined> {
-    const [session] = await db
-      .select()
-      .from(sessions)
-      .where(and(eq(sessions.user_id, userId), sql`${sessions.expires_at} > NOW()`))
-      .orderBy(desc(sessions.created_at))
+      .from(user_sessions)
+      .where(and(eq(user_sessions.user_id, userId), sql`${user_sessions.expires_at} > NOW()`))
+      .orderBy(desc(user_sessions.created_at))
       .limit(1);
     return session || undefined;
   }
 
-  async createSession(insertSession: InsertSession): Promise<Session> {
+  async createUserSession(insertSession: InsertUserSession): Promise<UserSession> {
     const [session] = await db
-      .insert(sessions)
+      .insert(user_sessions)
       .values(insertSession)
       .returning();
     return session;
   }
 
-  async deleteSession(id: string): Promise<boolean> {
+  async deleteUserSession(id: string): Promise<boolean> {
     const result = await db
-      .delete(sessions)
-      .where(eq(sessions.id, id))
-      .returning({ id: sessions.id });
+      .delete(user_sessions)
+      .where(eq(user_sessions.id, id))
+      .returning({ id: user_sessions.id });
     return result.length > 0;
   }
 
-  async deleteExpiredSessions(): Promise<number> {
+  async deleteExpiredUserSessions(): Promise<number> {
     const result = await db
-      .delete(sessions)
-      .where(sql`${sessions.expires_at} <= NOW()`)
-      .returning({ id: sessions.id });
+      .delete(user_sessions)
+      .where(sql`${user_sessions.expires_at} <= NOW()`)
+      .returning({ id: user_sessions.id });
     return result.length;
   }
 
@@ -437,7 +446,7 @@ export class DatabaseStorage implements IStorage {
           email: users.email,
           password_hash: users.password_hash,
           is_admin: users.is_admin,
-          created_at: users.created_at,
+          createdAt: users.createdAt,
         }
       })
       .from(comments)
