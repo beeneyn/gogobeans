@@ -174,7 +174,8 @@ export function Hero() {
 
   return (
     <section 
-      className="hero-animated-bg relative py-20 px-4 text-center overflow-hidden min-h-[60vh] flex flex-col justify-center items-center"
+      className="hero-animated-bg relative py-20 px-4 text-center overflow-hidden min-h-screen flex flex-col justify-center items-center"
+      style={{ marginTop: '-64px', paddingTop: '128px' }}
       data-testid="section-hero"
     >
       {/* Animated Canvas Background */}
