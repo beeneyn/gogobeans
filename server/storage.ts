@@ -1,4 +1,4 @@
-import { games, users, submissions, reviews, announcements, leaderboards, user_sessions, comments, user_favorites, type Game, type InsertGame, type User, type UpsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement, type Leaderboard, type InsertLeaderboard, type UserSession, type InsertUserSession, type Comment, type InsertComment, type UserFavorite, type InsertUserFavorite } from "@shared/schema";
+import { games, users, submissions, reviews, announcements, leaderboards, user_sessions, comments, user_favorites, type Game, type InsertGame, type User, type PublicUser, type UpsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement, type Leaderboard, type InsertLeaderboard, type UserSession, type InsertUserSession, type Comment, type InsertComment, type UserFavorite, type InsertUserFavorite } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, desc, and } from "drizzle-orm";
 
@@ -50,7 +50,7 @@ export interface IStorage {
   deleteAnnouncement(id: string): Promise<boolean>;
 
   // Leaderboards
-  getLeaderboard(gameName: string, limit?: number): Promise<(Leaderboard & { user: User })[]>;
+  getLeaderboard(gameName: string, limit?: number): Promise<(Leaderboard & { user: PublicUser })[]>;
   getUserLeaderboardEntry(userId: string, gameName: string): Promise<Leaderboard | undefined>;
   createLeaderboardEntry(entry: InsertLeaderboard): Promise<Leaderboard>;
   updateLeaderboardEntry(id: string, entry: Partial<InsertLeaderboard>): Promise<Leaderboard | undefined>;
@@ -62,7 +62,7 @@ export interface IStorage {
   deleteExpiredUserSessions(): Promise<number>;
   
   // Comments
-  getGameComments(gameId: string): Promise<(Comment & { user: User })[]>;
+  getGameComments(gameId: string): Promise<(Comment & { user: PublicUser })[]>;
   createComment(comment: InsertComment): Promise<Comment>;
   deleteComment(id: string): Promise<boolean>;
   updateComment(id: string, content: string): Promise<Comment | undefined>;
@@ -156,24 +156,8 @@ export class DatabaseStorage implements IStorage {
 
   // IMPORTANT: Required for Replit Auth
   async upsertUser(userData: UpsertUser): Promise<User> {
+    // Try to insert new user, if ID conflict, update existing user with that ID
     try {
-      const [user] = await db
-        .insert(users)
-        .values(userData)
-        .onConflictDoUpdate({
-          target: users.email,
-          set: {
-            id: userData.id, // Update ID in case it changed
-            firstName: userData.firstName,
-            lastName: userData.lastName,
-            profileImageUrl: userData.profileImageUrl,
-            updatedAt: new Date(),
-          },
-        })
-        .returning();
-      return user;
-    } catch (error) {
-      // If email conflict fails, try ID conflict
       const [user] = await db
         .insert(users)
         .values(userData)
@@ -189,6 +173,26 @@ export class DatabaseStorage implements IStorage {
         })
         .returning();
       return user;
+    } catch (error: any) {
+      // If email uniqueness conflict, find existing user by email and update
+      if (error?.code === '23505' && error?.constraint === 'users_email_unique') {
+        const existingUser = await this.getUserByEmail(userData.email!);
+        if (existingUser) {
+          // Update the existing user found by email, preserving their ID
+          const [updatedUser] = await db
+            .update(users)
+            .set({
+              firstName: userData.firstName,
+              lastName: userData.lastName,
+              profileImageUrl: userData.profileImageUrl,
+              updatedAt: new Date(),
+            })
+            .where(eq(users.email, userData.email!))
+            .returning();
+          return updatedUser;
+        }
+      }
+      throw error;
     }
   }
 
@@ -364,7 +368,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Leaderboards
-  async getLeaderboard(gameName: string, limit: number = 10): Promise<(Leaderboard & { user: User })[]> {
+  async getLeaderboard(gameName: string, limit: number = 10): Promise<(Leaderboard & { user: PublicUser })[]> {
     const leaderboardEntries = await db
       .select({
         id: leaderboards.id,
@@ -380,7 +384,6 @@ export class DatabaseStorage implements IStorage {
           lastName: users.lastName,
           profileImageUrl: users.profileImageUrl,
           username: users.username,
-          password_hash: users.password_hash,
           is_admin: users.is_admin,
           createdAt: users.createdAt,
           updatedAt: users.updatedAt,
@@ -457,7 +460,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Comments
-  async getGameComments(gameId: string): Promise<(Comment & { user: User })[]> {
+  async getGameComments(gameId: string): Promise<(Comment & { user: PublicUser })[]> {
     const gameComments = await db
       .select({
         id: comments.id,
@@ -473,7 +476,6 @@ export class DatabaseStorage implements IStorage {
           lastName: users.lastName,
           profileImageUrl: users.profileImageUrl,
           username: users.username,
-          password_hash: users.password_hash,
           is_admin: users.is_admin,
           createdAt: users.createdAt,
           updatedAt: users.updatedAt,

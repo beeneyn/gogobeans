@@ -2,7 +2,7 @@ import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertGameSchema, insertSubmissionSchema, insertReviewSchema, insertAnnouncementSchema, insertLeaderboardSchema, insertCommentSchema, insertUserFavoriteSchema } from "@shared/schema";
+import { insertGameSchema, insertSubmissionSchema, insertReviewSchema, insertAnnouncementSchema, insertLeaderboardSchema, insertCommentSchema, insertUserFavoriteSchema, type User, type PublicUser } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -10,6 +10,12 @@ import { z } from "zod";
 // Extend Request type to include session
 interface AuthenticatedRequest extends Request {
   session: any;
+}
+
+// Safe user mapping function to exclude sensitive fields
+function toPublicUser(user: User): PublicUser {
+  const { password_hash, ...publicUser } = user;
+  return publicUser;
 }
 
 // Middleware for admin authentication
@@ -51,7 +57,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
-      res.json(user);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      // Use toPublicUser to exclude sensitive fields like password_hash
+      res.json(toPublicUser(user));
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
