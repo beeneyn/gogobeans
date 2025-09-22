@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Game } from "@shared/schema";
+import { calculateMultipleGameLinkRatios, sortGamesByBlockedRatio, type GameLinkRatio } from "@/utils/linkRatioCalculator";
 
 interface SearchAndFiltersProps {
   games: Game[];
@@ -16,11 +17,13 @@ interface SearchAndFiltersProps {
 export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<"title" | "title-desc" | "popular" | "favorites" | "mirrors" | "local" | "websites">("title");
+  const [sortBy, setSortBy] = useState<"title" | "title-desc" | "popular" | "favorites" | "mirrors" | "local" | "websites" | "blocked-ratio">("title");
   const [minClicks, setMinClicks] = useState<number>(0);
   const [minFavorites, setMinFavorites] = useState<number>(0);
   const [hasScreenshot, setHasScreenshot] = useState<"all" | "with" | "without">("all");
   const [isAdvancedOpen, setIsAdvancedOpen] = useState<boolean>(false);
+  const [linkRatios, setLinkRatios] = useState<GameLinkRatio[]>([]);
+  const [isCalculatingRatios, setIsCalculatingRatios] = useState<boolean>(false);
 
   // Extract all unique tags from games
   const availableTags = useMemo(() => {
@@ -32,6 +35,23 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
     });
     return Array.from(allTags).sort();
   }, [games]);
+
+  // Calculate link ratios when blocked-ratio sorting is selected
+  useEffect(() => {
+    if (sortBy === "blocked-ratio" && !isCalculatingRatios) {
+      setIsCalculatingRatios(true);
+      calculateMultipleGameLinkRatios(games)
+        .then(ratios => {
+          setLinkRatios(ratios);
+        })
+        .catch(error => {
+          console.error('Error calculating link ratios:', error);
+        })
+        .finally(() => {
+          setIsCalculatingRatios(false);
+        });
+    }
+  }, [sortBy, games, isCalculatingRatios]);
 
   // Filter and sort games based on search and filters
   const filteredGames = useMemo(() => {
@@ -79,6 +99,14 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
         filtered = filtered.filter(game => !game.tags?.includes("gogobeans original"));
         filtered.sort((a, b) => a.title.localeCompare(b.title));
         break;
+      case "blocked-ratio":
+        if (linkRatios.length > 0) {
+          filtered = sortGamesByBlockedRatio(filtered, linkRatios);
+        } else {
+          // If ratios haven't been calculated yet, fall back to title sort
+          filtered.sort((a, b) => a.title.localeCompare(b.title));
+        }
+        break;
       case "title":
       default:
         filtered.sort((a, b) => a.title.localeCompare(b.title));
@@ -86,7 +114,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
     }
 
     return filtered;
-  }, [games, searchQuery, selectedTags, sortBy, minClicks, minFavorites, hasScreenshot]);
+  }, [games, searchQuery, selectedTags, sortBy, minClicks, minFavorites, hasScreenshot, linkRatios]);
 
   // Update filtered games when they change
   useEffect(() => {
@@ -201,7 +229,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                 {/* Sort By */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Sort By</label>
-                  <Select value={sortBy} onValueChange={(value: "title" | "title-desc" | "popular" | "favorites" | "mirrors" | "local" | "websites") => setSortBy(value)}>
+                  <Select value={sortBy} onValueChange={(value: "title" | "title-desc" | "popular" | "favorites" | "mirrors" | "local" | "websites" | "blocked-ratio") => setSortBy(value)}>
                     <SelectTrigger data-testid="select-sort">
                       <SelectValue />
                     </SelectTrigger>
@@ -211,6 +239,7 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
                       <SelectItem value="popular">Most Popular</SelectItem>
                       <SelectItem value="favorites">Most Favorites</SelectItem>
                       <SelectItem value="mirrors">Most Mirrors</SelectItem>
+                      <SelectItem value="blocked-ratio">Blocked Links % (High to Low)</SelectItem>
                       <SelectItem value="local">Local Games Only</SelectItem>
                       <SelectItem value="websites">Websites Only</SelectItem>
                     </SelectContent>
@@ -276,6 +305,17 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
             className="text-xs sm:text-sm"
           >
             Most Mirrors
+          </Button>
+          
+          <Button
+            variant={sortBy === "blocked-ratio" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSortBy("blocked-ratio")}
+            data-testid="button-sort-blocked-ratio"
+            className="text-xs sm:text-sm"
+            disabled={isCalculatingRatios}
+          >
+            {isCalculatingRatios ? "Checking..." : "Most Blocked"}
           </Button>
           
           <Button
