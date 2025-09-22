@@ -34,12 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = "/api/logout";
   };
 
-  const value = {
-    user,
+  const value: AuthContextType = {
+    user: user as User | null,
     login,
     logout,
     isLoading,
-    isAdmin: user?.is_admin || false,
+    isAdmin: (user as any)?.is_admin || false,
     isAuthenticated,
   };
 
