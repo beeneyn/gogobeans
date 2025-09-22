@@ -9,7 +9,7 @@ export function Header() {
   const { isAdmin } = useAuth();
   
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/20 backdrop-blur supports-[backdrop-filter]:bg-background/10">
+    <header className="sticky top-0 z-50 w-full bg-background/20 backdrop-blur supports-[backdrop-filter]:bg-background/10">
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-4 ml-4">
           <Link href="/">
