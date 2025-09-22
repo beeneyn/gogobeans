@@ -1,7 +1,4 @@
 import { useRef, useEffect } from "react";
-import { ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { WildCardButton } from "@/components/WildCardButton";
 
 export function Hero() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -211,21 +208,6 @@ export function Hero() {
           find your next favorite gaming site in the gogobeans archive.
         </p>
         
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-          <WildCardButton />
-          
-          <Button 
-            size="lg" 
-            className="gap-2"
-            onClick={() => {
-              document.getElementById("games-section")?.scrollIntoView({ behavior: "smooth" });
-              console.log("Scrolling to games section");
-            }}
-            data-testid="button-hero-browse"
-          >
-            Browse Game Websites
-          </Button>
-        </div>
       </div>
     </section>
   );
