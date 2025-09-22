@@ -31,7 +31,7 @@ export async function checkLinkHealth(url: string): Promise<LinkStatus> {
     // Use fetch with no-cors mode to check basic connectivity
     // Note: This won't give us detailed status codes due to CORS, but will tell us if completely blocked
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 2000); // Reduced to 2 second timeout
     
     const response = await fetch(url, {
       method: 'HEAD',
@@ -55,9 +55,16 @@ export async function checkLinkHealth(url: string): Promise<LinkStatus> {
   } catch (error) {
     let status: 'blocked' | 'error' = 'error';
     
-    if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
-      // This often indicates network-level blocking (like Linewize)
-      status = 'blocked';
+    if (error instanceof Error) {
+      if (error.message.includes('Failed to fetch') || 
+          error.message.includes('Network request failed') ||
+          error.message.includes('Load failed')) {
+        // This often indicates network-level blocking or CORS issues
+        status = 'blocked';
+      } else if (error.name === 'AbortError' || error.message.includes('aborted')) {
+        // Timeout or manual abort - treat as blocked
+        status = 'blocked';
+      }
     }
     
     const errorStatus: LinkStatus = {

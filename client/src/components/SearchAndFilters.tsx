@@ -39,19 +39,33 @@ export function SearchAndFilters({ games, onFilteredGames }: SearchAndFiltersPro
   // Calculate link ratios when blocked-ratio sorting is selected
   useEffect(() => {
     if (sortBy === "blocked-ratio" && !isCalculatingRatios) {
+      console.log('Starting link ratio calculation for', games.length, 'games');
       setIsCalculatingRatios(true);
+      
+      // Add overall timeout protection that forces completion
+      const overallTimeout = setTimeout(() => {
+        console.warn('Link ratio calculation forced timeout after 15 seconds - resetting UI state');
+        setIsCalculatingRatios(false);
+        setLinkRatios([]); // Set fallback empty ratios
+      }, 15000); // Reduced to 15 seconds
+      
       calculateMultipleGameLinkRatios(games)
         .then(ratios => {
+          console.log('Link ratio calculation SUCCESS - setting UI to enabled with', ratios.length, 'results');
+          clearTimeout(overallTimeout);
           setLinkRatios(ratios);
+          // Force state update in next tick to ensure React processes it
+          setTimeout(() => setIsCalculatingRatios(false), 0);
         })
         .catch(error => {
-          console.error('Error calculating link ratios:', error);
-        })
-        .finally(() => {
-          setIsCalculatingRatios(false);
+          console.error('Link ratio calculation ERROR - setting UI to enabled:', error);
+          clearTimeout(overallTimeout);
+          setLinkRatios([]);
+          // Force state update in next tick to ensure React processes it
+          setTimeout(() => setIsCalculatingRatios(false), 0);
         });
     }
-  }, [sortBy, games, isCalculatingRatios]);
+  }, [sortBy, games]); // Removed isCalculatingRatios from dependencies to prevent loops
 
   // Filter and sort games based on search and filters
   const filteredGames = useMemo(() => {
