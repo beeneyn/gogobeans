@@ -156,18 +156,40 @@ export class DatabaseStorage implements IStorage {
 
   // IMPORTANT: Required for Replit Auth
   async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return user;
+    try {
+      const [user] = await db
+        .insert(users)
+        .values(userData)
+        .onConflictDoUpdate({
+          target: users.email,
+          set: {
+            id: userData.id, // Update ID in case it changed
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            profileImageUrl: userData.profileImageUrl,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      return user;
+    } catch (error) {
+      // If email conflict fails, try ID conflict
+      const [user] = await db
+        .insert(users)
+        .values(userData)
+        .onConflictDoUpdate({
+          target: users.id,
+          set: {
+            email: userData.email,
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            profileImageUrl: userData.profileImageUrl,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      return user;
+    }
   }
 
   async createUser(insertUser: any): Promise<User> {
@@ -353,11 +375,15 @@ export class DatabaseStorage implements IStorage {
         achieved_at: leaderboards.achieved_at,
         user: {
           id: users.id,
-          username: users.username,
           email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+          username: users.username,
           password_hash: users.password_hash,
           is_admin: users.is_admin,
           createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
         }
       })
       .from(leaderboards)
@@ -442,11 +468,15 @@ export class DatabaseStorage implements IStorage {
         updated_at: comments.updated_at,
         user: {
           id: users.id,
-          username: users.username,
           email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+          username: users.username,
           password_hash: users.password_hash,
           is_admin: users.is_admin,
           createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
         }
       })
       .from(comments)
