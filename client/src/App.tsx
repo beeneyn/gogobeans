@@ -7,6 +7,7 @@ import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Home from "@/pages/Home";
+import Browse from "@/pages/Browse";
 import Submit from "@/pages/Submit";
 import Admin from "@/pages/Admin";
 import GameDetail from "@/pages/GameDetail";
@@ -27,6 +28,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/browse" component={Browse} />
       <Route path="/submit" component={Submit} />
       <Route path="/admin" component={Admin} />
       <Route path="/game/:id" component={GameDetail} />
