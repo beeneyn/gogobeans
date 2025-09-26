@@ -31,18 +31,6 @@ export function Header() {
             </Link>
           </Button>
           
-          <Button 
-            variant="outline" 
-            className="gap-2"
-            asChild
-            data-testid="button-submit-game"
-          >
-            <Link href="/submit">
-              <Plus className="h-4 w-4" />
-              Submit Game
-            </Link>
-          </Button>
-          
           {isAdmin && (
             <Button 
               variant="outline" 

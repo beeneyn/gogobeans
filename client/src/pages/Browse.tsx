@@ -4,6 +4,9 @@ import { Header } from "@/components/Header";
 import { SearchAndFilters } from "@/components/SearchAndFilters";
 import { GameGrid } from "@/components/GameGrid";
 import { WildCardButton } from "@/components/WildCardButton";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
+import { Plus } from "lucide-react";
 import type { Game } from "@shared/schema";
 
 export default function Browse() {
@@ -32,7 +35,20 @@ export default function Browse() {
               Discover handpicked game websites from our community. Each site is carefully selected 
               for quality and fun factor.
             </p>
-            <WildCardButton />
+            <div className="flex items-center justify-center gap-4">
+              <WildCardButton />
+              <Button 
+                variant="outline" 
+                className="gap-2"
+                asChild
+                data-testid="button-submit-game"
+              >
+                <Link href="/submit">
+                  <Plus className="h-4 w-4" />
+                  Submit Game
+                </Link>
+              </Button>
+            </div>
           </div>
           
           <div className="flex justify-center">
