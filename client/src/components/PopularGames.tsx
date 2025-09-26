@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { GameCard } from "./GameCard";
+import { Link } from "wouter";
 import type { Game } from "@shared/schema";
 
 export function PopularGames() {
@@ -43,9 +44,11 @@ export function PopularGames() {
         {games.filter(game => (game.click_count || 0) > 0).length > 4 && (
           <div className="text-center mt-6">
             <p className="text-sm text-muted-foreground">
-              <a href="/browse" className="text-primary hover:underline">
-                Browse all games
-              </a>
+              <Link href="/browse">
+                <span className="text-primary hover:underline cursor-pointer">
+                  Browse all games
+                </span>
+              </Link>
               {" "}to discover more popular games
             </p>
           </div>
