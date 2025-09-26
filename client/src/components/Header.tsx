@@ -1,4 +1,4 @@
-import { Shield, Plus } from "lucide-react";
+import { Shield, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "wouter";
@@ -21,6 +21,18 @@ export function Header() {
         
         <div className="flex items-center gap-2">
           <WildCardButton />
+          
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            asChild
+            data-testid="button-browse-games"
+          >
+            <Link href="/browse">
+              <Search className="h-4 w-4" />
+              Browse Games
+            </Link>
+          </Button>
           
           <Button 
             variant="outline" 
