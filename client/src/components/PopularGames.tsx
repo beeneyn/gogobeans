@@ -21,11 +21,11 @@ export function PopularGames() {
     <section className="py-12 bg-muted/30" data-testid="section-popular-games">
       <div className="container">
         <div className="text-center mb-8">
-          <h2 className="text-2xl sm:text-3xl font-bold mb-3" data-testid="text-popular-title">
-            🔥 Popular Games
+          <h2 className="text-2xl sm:text-3xl font-bold mb-3" data-testid="text-featured-title">
+            Featured Game Websites
           </h2>
-          <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base" data-testid="text-popular-description">
-            Most played games in the gogobeans community
+          <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base" data-testid="text-featured-description">
+            Handpicked popular games from our community
           </p>
         </div>
 
@@ -43,7 +43,10 @@ export function PopularGames() {
         {games.filter(game => (game.click_count || 0) > 0).length > 4 && (
           <div className="text-center mt-6">
             <p className="text-sm text-muted-foreground">
-              See more popular games by sorting "Popular" in the games section below
+              <a href="/browse" className="text-primary hover:underline">
+                Browse all games
+              </a>
+              {" "}to discover more popular games
             </p>
           </div>
         )}
