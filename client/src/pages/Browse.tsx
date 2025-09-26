@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { SearchAndFilters } from "@/components/SearchAndFilters";
 import { GameGrid } from "@/components/GameGrid";
+import { WildCardButton } from "@/components/WildCardButton";
 import type { Game } from "@shared/schema";
 
 export default function Browse() {
@@ -27,10 +28,11 @@ export default function Browse() {
             <h1 className="text-3xl sm:text-4xl font-bold mb-4" data-testid="text-browse-title">
               Browse All Games
             </h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto" data-testid="text-browse-description">
+            <p className="text-muted-foreground max-w-2xl mx-auto mb-6" data-testid="text-browse-description">
               Discover handpicked game websites from our community. Each site is carefully selected 
               for quality and fun factor.
             </p>
+            <WildCardButton />
           </div>
           
           <div className="flex justify-center">

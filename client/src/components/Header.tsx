@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "wouter";
 import { AuthButtons } from "@/components/AuthButtons";
-import { WildCardButton } from "@/components/WildCardButton";
 
 export function Header() {
   const { isAdmin } = useAuth();
@@ -20,8 +19,6 @@ export function Header() {
         </div>
         
         <div className="flex items-center gap-2">
-          <WildCardButton />
-          
           <Button 
             variant="outline" 
             className="gap-2"
