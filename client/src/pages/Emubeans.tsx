@@ -1,28 +1,32 @@
+import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Joystick, Star, Clock, Users, ArrowLeft, Circle, Square, Zap, Rocket, Move, Bug } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Joystick, Star, Clock, Users, ArrowLeft, Circle, Square, Zap, Rocket, Move, Bug, Filter } from "lucide-react";
 import { Link } from "wouter";
 
 const retroGames = [
   {
-    id: "pac-man",
-    title: "Pac-Man",
-    year: "1980",
-    genre: "Arcade",
-    players: "1 Player",
+    id: "super-mario-bros",
+    title: "Super Mario Bros.",
+    year: "1985",
+    genre: "Platformer",
+    console: "NES",
+    players: "1-2 Players",
     rating: 4.9,
-    description: "Guide Pac-Man through the maze, eating dots and avoiding ghosts in this classic arcade game.",
+    description: "Join Mario on his classic adventure to rescue Princess Peach from Bowser's castle.",
     thumbnail: Circle,
-    playTime: "5-10 min"
+    playTime: "30-60 min"
   },
   {
     id: "tetris",
     title: "Tetris",
-    year: "1984",
+    year: "1989",
     genre: "Puzzle",
+    console: "GameBoy",
     players: "1 Player",
     rating: 4.8,
     description: "Stack falling blocks to create complete lines in this addictive puzzle classic.",
@@ -30,56 +34,68 @@ const retroGames = [
     playTime: "10-30 min"
   },
   {
-    id: "space-invaders",
-    title: "Space Invaders",
-    year: "1978",
-    genre: "Shooter",
-    players: "1-2 Players",
+    id: "super-metroid",
+    title: "Super Metroid",
+    year: "1994",
+    genre: "Adventure",
+    console: "SNES",
+    players: "1 Player",
     rating: 4.7,
-    description: "Defend Earth from descending alien invaders in this pioneering shoot-em-up.",
+    description: "Explore the alien planet Zebes in this atmospheric sci-fi adventure.",
     thumbnail: Zap,
-    playTime: "5-15 min"
+    playTime: "8-12 hours"
   },
   {
-    id: "asteroids",
-    title: "Asteroids",
-    year: "1979",
-    genre: "Shooter",
-    players: "1-2 Players",
+    id: "zelda-minish-cap",
+    title: "The Legend of Zelda: The Minish Cap",
+    year: "2004",
+    genre: "Adventure",
+    console: "GameBoy Advance",
+    players: "1 Player",
     rating: 4.6,
-    description: "Navigate your spaceship through an asteroid field, blasting rocks and UFOs.",
+    description: "Shrink down to tiny size and explore a magical world in this charming Zelda adventure.",
     thumbnail: Rocket,
-    playTime: "5-20 min"
+    playTime: "15-25 hours"
   },
   {
-    id: "frogger",
-    title: "Frogger",
-    year: "1981",
-    genre: "Arcade",
-    players: "1-2 Players",
+    id: "pokemon-diamond",
+    title: "Pokémon Diamond",
+    year: "2006",
+    genre: "RPG",
+    console: "Nintendo DS",
+    players: "1 Player",
     rating: 4.5,
-    description: "Help the frog cross busy roads and rivers without getting squashed or drowned.",
+    description: "Become a Pokémon trainer and explore the Sinnoh region in this beloved RPG.",
     thumbnail: Move,
-    playTime: "3-10 min"
+    playTime: "40-80 hours"
   },
   {
-    id: "centipede",
-    title: "Centipede",
-    year: "1981",
+    id: "duck-hunt",
+    title: "Duck Hunt",
+    year: "1984",
     genre: "Shooter",
+    console: "NES",
     players: "1-2 Players",
     rating: 4.4,
-    description: "Shoot at a centipede as it winds its way down through a mushroom field.",
+    description: "Use the light gun to hunt ducks in this classic arcade-style shooter.",
     thumbnail: Bug,
-    playTime: "5-15 min"
+    playTime: "10-20 min"
   }
 ];
 
+const consoles = ["All", "NES", "SNES", "GameBoy", "GameBoy Advance", "Nintendo DS"];
+
 export default function Emubeans() {
+  const [selectedConsole, setSelectedConsole] = useState<string>("All");
+  
   const handlePlayGame = (gameId: string) => {
     // For now, just show an alert - in a real implementation, this would launch the emulator
     alert(`Loading ${retroGames.find(g => g.id === gameId)?.title}... (Emulator integration coming soon!)`);
   };
+
+  const filteredGames = selectedConsole === "All" 
+    ? retroGames 
+    : retroGames.filter(game => game.console === selectedConsole);
 
   return (
     <div className="min-h-screen bg-background">
@@ -115,7 +131,7 @@ export default function Emubeans() {
             <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1">
                 <Joystick className="h-4 w-4" />
-                <span>{retroGames.length} Games</span>
+                <span>{filteredGames.length} Games</span>
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="h-4 w-4" />
@@ -128,9 +144,28 @@ export default function Emubeans() {
             </div>
           </div>
 
+          {/* Console Filter */}
+          <div className="mb-8 flex justify-center">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-muted-foreground" />
+              <Select value={selectedConsole} onValueChange={setSelectedConsole}>
+                <SelectTrigger className="w-48" data-testid="select-console">
+                  <SelectValue placeholder="Filter by console" />
+                </SelectTrigger>
+                <SelectContent>
+                  {consoles.map((console) => (
+                    <SelectItem key={console} value={console} data-testid={`option-${console.toLowerCase().replace(/\s+/g, '-')}`}>
+                      {console}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
           {/* Games Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-            {retroGames.map((game) => (
+            {filteredGames.map((game) => (
               <Card key={game.id} className="border-primary/20 hover-elevate group" data-testid={`card-game-${game.id}`}>
                 <CardHeader className="pb-4">
                   <div className="flex items-start justify-between">
@@ -143,7 +178,7 @@ export default function Emubeans() {
                           {game.title}
                         </CardTitle>
                         <CardDescription data-testid={`year-${game.id}`}>
-                          {game.year} • {game.genre}
+                          {game.year} • {game.console}
                         </CardDescription>
                       </div>
                     </div>
@@ -161,6 +196,9 @@ export default function Emubeans() {
                   
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex gap-2 flex-wrap">
+                      <Badge variant="secondary" className="text-xs" data-testid={`console-${game.id}`}>
+                        {game.console}
+                      </Badge>
                       <Badge variant="secondary" className="text-xs" data-testid={`players-${game.id}`}>
                         {game.players}
                       </Badge>
