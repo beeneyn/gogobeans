@@ -13,6 +13,8 @@ export const games = pgTable("games", {
   tags: text("tags").array().default(sql`'{}'`),
   click_count: integer("click_count").default(0).notNull(),
   favorites_count: integer("favorites_count").default(0).notNull(),
+  created_at: timestamp("created_at").defaultNow(),
+  editor_pick: boolean("editor_pick").default(false),
 });
 
 export const insertGameSchema = createInsertSchema(games).pick({
@@ -171,6 +173,15 @@ export const user_favorites = pgTable("user_favorites", {
   created_at: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Votes table for weekly game voting
+export const votes = pgTable("votes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: varchar("user_id").references(() => users.id).notNull(),
+  game_id: varchar("game_id").references(() => games.id).notNull(),
+  week_identifier: text("week_identifier").notNull(),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertLeaderboardSchema = createInsertSchema(leaderboards).pick({
   user_id: true,
   game_name: true,
@@ -208,6 +219,12 @@ export const insertUserFavoriteSchema = createInsertSchema(user_favorites).pick(
   game_id: true,
 });
 
+export const insertVoteSchema = createInsertSchema(votes).pick({
+  user_id: true,
+  game_id: true,
+  week_identifier: true,
+});
+
 // Add UpsertUser type for Replit Auth
 export type UpsertUser = typeof users.$inferInsert;
 
@@ -219,6 +236,8 @@ export type InsertComment = z.infer<typeof insertCommentSchema>;
 export type Comment = typeof comments.$inferSelect;
 export type InsertUserFavorite = z.infer<typeof insertUserFavoriteSchema>;
 export type UserFavorite = typeof user_favorites.$inferSelect;
+export type InsertVote = z.infer<typeof insertVoteSchema>;
+export type Vote = typeof votes.$inferSelect;
 
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type Review = typeof reviews.$inferSelect;

@@ -1,4 +1,4 @@
-import { games, users, submissions, reviews, announcements, leaderboards, user_sessions, comments, user_favorites, type Game, type InsertGame, type User, type PublicUser, type UpsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement, type Leaderboard, type InsertLeaderboard, type UserSession, type InsertUserSession, type Comment, type InsertComment, type UserFavorite, type InsertUserFavorite } from "@shared/schema";
+import { games, users, submissions, reviews, announcements, leaderboards, user_sessions, comments, user_favorites, votes, type Game, type InsertGame, type User, type PublicUser, type UpsertUser, type Submission, type InsertSubmission, type Review, type InsertReview, type Announcement, type InsertAnnouncement, type Leaderboard, type InsertLeaderboard, type UserSession, type InsertUserSession, type Comment, type InsertComment, type UserFavorite, type InsertUserFavorite, type Vote, type InsertVote } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, desc, and } from "drizzle-orm";
 
@@ -72,6 +72,17 @@ export interface IStorage {
   createUserFavorite(favorite: InsertUserFavorite): Promise<UserFavorite>;
   deleteUserFavorite(userId: string, gameId: string): Promise<boolean>;
   isGameFavorited(userId: string, gameId: string): Promise<boolean>;
+  
+  // Editor Picks and New Arrivals
+  getEditorPicks(): Promise<Game[]>;
+  getNewArrivals(limit?: number): Promise<Game[]>;
+  toggleEditorPick(gameId: string): Promise<Game | undefined>;
+  
+  // Votes
+  createVote(vote: InsertVote): Promise<Vote>;
+  getUserVoteForWeek(userId: string, weekIdentifier: string): Promise<Vote | undefined>;
+  getWeeklyVoteLeader(weekIdentifier: string): Promise<{game: Game, voteCount: number} | undefined>;
+  getWeeklyVotes(weekIdentifier: string): Promise<{game: Game, voteCount: number}[]>;
 }
 
 // rewrite MemStorage to DatabaseStorage
@@ -531,6 +542,8 @@ export class DatabaseStorage implements IStorage {
           tags: games.tags,
           click_count: games.click_count,
           favorites_count: games.favorites_count,
+          created_at: games.created_at,
+          editor_pick: games.editor_pick,
         }
       })
       .from(user_favorites)
@@ -563,6 +576,104 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(user_favorites.user_id, userId), eq(user_favorites.game_id, gameId)))
       .limit(1);
     return !!favorite;
+  }
+
+  // Editor Picks and New Arrivals
+  async getEditorPicks(): Promise<Game[]> {
+    return await db
+      .select()
+      .from(games)
+      .where(eq(games.editor_pick, true));
+  }
+
+  async getNewArrivals(limit: number = 6): Promise<Game[]> {
+    return await db
+      .select()
+      .from(games)
+      .orderBy(desc(games.created_at))
+      .limit(limit);
+  }
+
+  async toggleEditorPick(gameId: string): Promise<Game | undefined> {
+    const [game] = await db
+      .update(games)
+      .set({ editor_pick: sql`NOT ${games.editor_pick}` })
+      .where(eq(games.id, gameId))
+      .returning();
+    return game || undefined;
+  }
+
+  // Votes
+  async createVote(insertVote: InsertVote): Promise<Vote> {
+    const [vote] = await db
+      .insert(votes)
+      .values(insertVote)
+      .returning();
+    return vote;
+  }
+
+  async getUserVoteForWeek(userId: string, weekIdentifier: string): Promise<Vote | undefined> {
+    const [vote] = await db
+      .select()
+      .from(votes)
+      .where(and(eq(votes.user_id, userId), eq(votes.week_identifier, weekIdentifier)))
+      .limit(1);
+    return vote || undefined;
+  }
+
+  async getWeeklyVoteLeader(weekIdentifier: string): Promise<{game: Game, voteCount: number} | undefined> {
+    const results = await db
+      .select({
+        game: {
+          id: games.id,
+          title: games.title,
+          urls: games.urls,
+          description: games.description,
+          thumbnail: games.thumbnail,
+          screenshot: games.screenshot,
+          tags: games.tags,
+          click_count: games.click_count,
+          favorites_count: games.favorites_count,
+          created_at: games.created_at,
+          editor_pick: games.editor_pick,
+        },
+        voteCount: sql<number>`COUNT(${votes.id})::int`,
+      })
+      .from(votes)
+      .innerJoin(games, eq(votes.game_id, games.id))
+      .where(eq(votes.week_identifier, weekIdentifier))
+      .groupBy(games.id)
+      .orderBy(desc(sql`COUNT(${votes.id})`))  
+      .limit(1);
+    
+    return results[0] || undefined;
+  }
+
+  async getWeeklyVotes(weekIdentifier: string): Promise<{game: Game, voteCount: number}[]> {
+    const results = await db
+      .select({
+        game: {
+          id: games.id,
+          title: games.title,
+          urls: games.urls,
+          description: games.description,
+          thumbnail: games.thumbnail,
+          screenshot: games.screenshot,
+          tags: games.tags,
+          click_count: games.click_count,
+          favorites_count: games.favorites_count,
+          created_at: games.created_at,
+          editor_pick: games.editor_pick,
+        },
+        voteCount: sql<number>`COUNT(${votes.id})::int`,
+      })
+      .from(votes)
+      .innerJoin(games, eq(votes.game_id, games.id))
+      .where(eq(votes.week_identifier, weekIdentifier))
+      .groupBy(games.id)
+      .orderBy(desc(sql`COUNT(${votes.id})`));
+    
+    return results;
   }
 }
 
