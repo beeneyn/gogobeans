@@ -4,6 +4,14 @@
 
 gogobeans is a game link archive web application that allows users to discover and play curated game websites. The platform serves as a community-driven collection where users can browse gaming sites and submit their own favorites through an external Google Form. The application focuses on simplicity with a gaming-focused visual identity, featuring a clean interface that showcases games prominently without complex search or categorization features.
 
+## Recent Changes
+
+### Emubeans Retro Gaming Addition (September 2025)
+- **New Main Attraction**: Added "Emubeans" as third main attraction on homepage - a retro gaming emulator website
+- **Dedicated Gaming Page**: Created `/emubeans` route featuring collection of 6 classic arcade games (Pac-Man, Tetris, Space Invaders, Asteroids, Frogger, Centipede)
+- **Responsive Design**: Updated main attractions to 3-column grid layout (lg:grid-cols-3) to accommodate new Emubeans card
+- **Retro Gaming Experience**: Game cards feature Lucide icons, ratings, descriptions, and placeholder "Play Now" functionality (ready for future emulator integration)
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
