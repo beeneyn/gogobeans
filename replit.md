@@ -6,11 +6,13 @@ gogobeans is a game link archive web application that allows users to discover a
 
 ## Recent Changes
 
-### Emubeans Retro Gaming Addition (September 2025)
-- **New Main Attraction**: Added "Emubeans" as third main attraction on homepage - a retro gaming emulator website
-- **Dedicated Gaming Page**: Created `/emubeans` route featuring collection of 6 classic arcade games (Pac-Man, Tetris, Space Invaders, Asteroids, Frogger, Centipede)
-- **Responsive Design**: Updated main attractions to 3-column grid layout (lg:grid-cols-3) to accommodate new Emubeans card
-- **Retro Gaming Experience**: Game cards feature Lucide icons, ratings, descriptions, and placeholder "Play Now" functionality (ready for future emulator integration)
+### Emubeans EmulatorJS Integration (September 2025)
+- **Functional In-Browser Emulation**: Integrated EmulatorJS CDN to enable actual retro gaming in the browser (modal/fullscreen interface)
+- **ROM Library Integration**: Connected to ccported.github.io ROM library with backend proxy endpoint for local ROM serving
+- **Universal Console Support**: Dynamically parses ccported URLs to extract correct core parameter, supporting GameBoy, GBA, N64, DOS, Atari, and all other EmulatorJS platforms
+- **Smart Core Detection**: Uses authoritative core from ccported URLs instead of manual console-to-core mapping for reliability
+- **Production-Ready Features**: Loading states, fullscreen toggle, proper cleanup, accessibility support, and error handling
+- **Backend ROM Proxy**: `/api/roms/:console/:filename` endpoint downloads ROMs from ccported with caching headers for performance
 
 ## User Preferences
 
@@ -44,6 +46,8 @@ Preferred communication style: Simple, everyday language.
 - **Image Assets**: Local asset storage with Vite alias resolution (@assets)
 - **Google Forms**: External form integration for game submissions (placeholder URL currently used)
 - **Font Services**: Google Fonts for Inter and JetBrains Mono typography
+- **EmulatorJS**: CDN-hosted retro game emulator (https://cdn.emulatorjs.org) supporting 20+ platforms
+- **ROM Library**: ccported.github.io for classic game ROM files served via backend proxy
 - **Development Tools**: Replit environment integration with runtime error overlay and cartographer plugin
 
 ### Key Design Decisions
