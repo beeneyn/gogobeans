@@ -191,13 +191,23 @@ export function EmulatorPlayer({
               className="w-full h-full"
             ></div>
             {isLoading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/80">
-                <div className="text-white text-center">
+              <div className="absolute inset-0 flex items-center justify-center bg-black/90 p-6">
+                <div className="text-white text-center max-w-lg">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p>Loading {gameTitle}...</p>
-                  <p className="text-sm text-muted-foreground mt-2">
+                  <p className="text-lg font-medium mb-2">Loading {gameTitle}...</p>
+                  <p className="text-sm text-muted-foreground">
                     Powered by EmulatorJS
                   </p>
+                  <div className="mt-6 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-md text-left">
+                    <p className="text-xs text-yellow-200 mb-2">
+                      <strong>Note:</strong> ROM files may not be available. If you see a "Network Error":
+                    </p>
+                    <ul className="text-xs text-yellow-200/80 space-y-1 ml-4 list-disc">
+                      <li>The ROM file couldn't be loaded from the external source</li>
+                      <li>Try a different game from the list</li>
+                      <li>Homebrew and legal ROM files work best</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             )}
