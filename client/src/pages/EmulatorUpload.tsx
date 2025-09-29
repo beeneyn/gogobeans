@@ -41,6 +41,7 @@ export default function EmulatorUpload() {
   const gameContainerRef = useRef<HTMLDivElement>(null);
   const scriptRef = useRef<HTMLScriptElement | null>(null);
   const isInitializedRef = useRef(false);
+  const romUrlRef = useRef<string | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -70,8 +71,9 @@ export default function EmulatorUpload() {
     const timer = setTimeout(() => {
       if (!gameContainerRef.current) return;
 
-      // Convert File to URL
+      // Convert File to URL and store it in ref for proper cleanup
       const romUrl = URL.createObjectURL(romFile);
+      romUrlRef.current = romUrl;
 
       console.log(`Loading EmulatorJS for ${romFile.name} (core: ${selectedConsole})`);
 
@@ -123,9 +125,10 @@ export default function EmulatorUpload() {
         }
       }
       
-      // Revoke the object URL to free memory
-      if (romFile) {
-        URL.revokeObjectURL(URL.createObjectURL(romFile));
+      // Revoke the stored object URL to free memory
+      if (romUrlRef.current) {
+        URL.revokeObjectURL(romUrlRef.current);
+        romUrlRef.current = null;
       }
       
       delete (window as any).EJS_player;
