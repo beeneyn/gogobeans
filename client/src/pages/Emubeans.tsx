@@ -1482,6 +1482,22 @@ export default function Emubeans() {
               <Badge variant="outline">Donkey Kong • Ms. Pac-Man • Galaga</Badge>
             </div>
           </div>
+
+          {/* Powered By Section */}
+          <div className="mt-12 text-center border-t border-border pt-8">
+            <p className="text-sm text-muted-foreground">
+              Powered by{" "}
+              <a 
+                href="https://ccported.github.io" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-primary hover:underline font-medium"
+                data-testid="link-ccported"
+              >
+                CCPorted
+              </a>
+            </p>
+          </div>
         </div>
       </main>
       
