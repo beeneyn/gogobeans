@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Joystick, Star, Clock, Users, ArrowLeft, Circle, Square, Zap, Rocket, Move, Bug, Filter, Gamepad2, Target, Sword, Shield, Crown, Gem, Sparkles, Flame, Car, Puzzle, Wand2, Bomb, Heart, Music, Trophy } from "lucide-react";
+import { Joystick, Star, Clock, Users, ArrowLeft, Circle, Square, Zap, Rocket, Move, Bug, Filter, Gamepad2, Target, Sword, Shield, Crown, Gem, Sparkles, Flame, Car, Puzzle, Wand2, Bomb, Heart, Music, Trophy, Upload } from "lucide-react";
 import { Link } from "wouter";
 import { EmulatorPlayer } from "@/components/EmulatorPlayer";
 
@@ -1431,7 +1431,7 @@ export default function Emubeans() {
               All games run directly in your browser with authentic retro gameplay and pixel-perfect graphics.
             </p>
             
-            <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground">
+            <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground mb-6">
               <div className="flex items-center gap-1">
                 <Joystick className="h-4 w-4" />
                 <span>{filteredGames.length} Games</span>
@@ -1445,23 +1445,41 @@ export default function Emubeans() {
                 <span>No Registration</span>
               </div>
             </div>
+            
+            {/* Upload Your Own ROMs Button */}
+            <div className="flex justify-center">
+              <Link href="/emulator-upload">
+                <Button 
+                  size="lg" 
+                  className="gap-2 bg-gradient-to-r from-primary to-accent hover:opacity-90"
+                  data-testid="button-upload-roms"
+                >
+                  <Upload className="h-4 w-4" />
+                  Upload Your Own ROMs
+                </Button>
+              </Link>
+            </div>
           </div>
 
           {/* ROM Availability Notice */}
           <div className="max-w-3xl mx-auto mb-8">
-            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
+            <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
               <div className="flex gap-3">
                 <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  <svg className="h-5 w-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-sm font-medium text-yellow-200 mb-1">ROM Availability Notice</h3>
-                  <p className="text-xs text-yellow-200/80">
-                    Some games may show "Network Error" because ROM files are not currently available from the external source. 
-                    The emulator system is fully functional, but ROM availability depends on third-party hosting. 
-                    Try different games if you encounter errors.
+                  <h3 className="text-sm font-medium text-blue-200 mb-1">Having ROM Issues?</h3>
+                  <p className="text-xs text-blue-200/80 mb-2">
+                    Some games may show "Network Error" due to ROM availability from external sources. 
+                  </p>
+                  <p className="text-xs text-blue-200 font-medium">
+                    ✨ Use the "Upload Your Own ROMs" button above to play any game you own!
+                  </p>
+                  <p className="text-xs text-blue-200/60 mt-2">
+                    Find legal homebrew ROMs at: Homebrew Hub (hh.gbdev.io) or itch.io homebrew collections
                   </p>
                 </div>
               </div>
