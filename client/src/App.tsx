@@ -11,6 +11,7 @@ import Browse from "@/pages/Browse";
 import Submit from "@/pages/Submit";
 import Admin from "@/pages/Admin";
 import GameDetail from "@/pages/GameDetail";
+import Emubeans from "@/pages/Emubeans";
 import NotFound from "@/pages/not-found";
 
 // Import games
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/submit" component={Submit} />
       <Route path="/admin" component={Admin} />
       <Route path="/game/:id" component={GameDetail} />
+      <Route path="/emubeans" component={Emubeans} />
       
       {/* Game routes */}
       <Route path="/games/snake" component={Snake} />
