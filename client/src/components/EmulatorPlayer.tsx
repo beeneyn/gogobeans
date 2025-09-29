@@ -23,25 +23,31 @@ export function EmulatorPlayer({
   core,
 }: EmulatorPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const gameContainerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const scriptRef = useRef<HTMLScriptElement | null>(null);
+  const isInitializedRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) {
       setIsLoading(true);
+      isInitializedRef.current = false;
       return;
     }
 
+    // Prevent double initialization in React strict mode
+    if (isInitializedRef.current) {
+      return;
+    }
+    isInitializedRef.current = true;
+
     // Wait for container to be ready
     const timer = setTimeout(() => {
-      if (!containerRef.current) {
+      if (!gameContainerRef.current) {
         console.error("Container ref not ready");
         return;
       }
-
-      // Clean up any existing emulator
-      containerRef.current.innerHTML = '<div id="game"></div>';
 
       console.log(`Loading EmulatorJS for ${gameTitle} (core: ${core})`);
       console.log(`ROM URL: ${romUrl}`);
@@ -77,6 +83,7 @@ export function EmulatorPlayer({
 
     return () => {
       clearTimeout(timer);
+      
       // Clean up script
       if (scriptRef.current) {
         try {
@@ -84,10 +91,21 @@ export function EmulatorPlayer({
             document.body.removeChild(scriptRef.current);
           }
         } catch (error) {
-          console.warn("Script cleanup error:", error);
+          // Silently handle cleanup errors
         }
         scriptRef.current = null;
       }
+      
+      // Clean up game container content
+      if (gameContainerRef.current) {
+        try {
+          // Use textContent to safely clear without triggering React errors
+          gameContainerRef.current.textContent = '';
+        } catch (error) {
+          // Silently handle cleanup errors
+        }
+      }
+      
       // Clear global variables
       delete (window as any).EJS_player;
       delete (window as any).EJS_core;
@@ -98,6 +116,8 @@ export function EmulatorPlayer({
       delete (window as any).EJS_language;
       delete (window as any).EJS_color;
       delete (window as any).EJS_startOnLoaded;
+      
+      isInitializedRef.current = false;
     };
   }, [isOpen, romUrl, gameTitle, consoleType, core]);
 
@@ -165,7 +185,11 @@ export function EmulatorPlayer({
             className="flex-1 bg-black relative"
             data-testid="container-emulator"
           >
-            <div id="game" className="w-full h-full"></div>
+            <div 
+              id="game" 
+              ref={gameContainerRef}
+              className="w-full h-full"
+            ></div>
             {isLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/80">
                 <div className="text-white text-center">
