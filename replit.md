@@ -13,6 +13,13 @@ gogobeans is a game link archive web application that allows users to discover a
 - **Smart Core Detection**: Uses authoritative core from ccported URLs instead of manual console-to-core mapping for reliability
 - **Production-Ready Features**: Loading states, fullscreen toggle, proper cleanup, accessibility support, and error handling
 - **Backend ROM Proxy**: `/api/roms/:console/:filename` endpoint downloads ROMs from ccported with caching headers for performance
+- **ROM Upload Functionality**: Created `/emulator-upload` page allowing users to upload their own ROM files for local browser-based gameplay
+  - Supports 20+ console types (NES, SNES, Game Boy, GBA, N64, Genesis, PlayStation, etc.)
+  - All processing happens locally - ROM files never leave the user's device
+  - Proper memory management with blob URL cleanup to prevent memory leaks
+  - Intuitive drag-and-drop interface with file type validation
+  - Direct navigation from Emubeans page with prominent call-to-action button
+  - Helpful notices guiding users to legal homebrew ROM sources (Homebrew Hub, itch.io)
 
 ## User Preferences
 
