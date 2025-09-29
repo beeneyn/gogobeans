@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Joystick, Star, Clock, Users, ArrowLeft, Circle, Square, Zap, Rocket, Move, Bug, Filter, Gamepad2, Target, Sword, Shield, Crown, Gem, Sparkles, Flame, Car, Puzzle, Wand2, Bomb, Heart, Music, Trophy } from "lucide-react";
 import { Link } from "wouter";
+import { EmulatorPlayer } from "@/components/EmulatorPlayer";
 
 const retroGames = [
   // Atari 2600
@@ -1328,16 +1329,71 @@ const retroGames = [
 
 const consoles = ["All", "Atari 2600", "DOS", "GameBoy", "GameBoy Color", "GameBoy Advance", "Nintendo 64", "Nintendo DS", "Dreamcast"];
 
+// Helper function to parse ccported URL and create local ROM URL
+function parseEmulatorUrl(emulatorUrl: string): { romUrl: string; core: string } | null {
+  try {
+    const url = new URL(emulatorUrl);
+    const core = url.searchParams.get('core');
+    const rom = url.searchParams.get('rom');
+    
+    if (core && rom) {
+      // Create local proxy ROM URL
+      const romUrl = `/api/roms/${core}/${rom}`;
+      return { romUrl, core };
+    }
+  } catch (error) {
+    console.error('Failed to parse emulator URL:', error);
+  }
+  return null;
+}
+
 export default function Emubeans() {
   const [selectedConsole, setSelectedConsole] = useState<string>("All");
+  const [emulatorState, setEmulatorState] = useState<{
+    isOpen: boolean;
+    romUrl: string;
+    gameTitle: string;
+    console: string;
+    core: string;
+  }>({
+    isOpen: false,
+    romUrl: "",
+    gameTitle: "",
+    console: "",
+    core: "",
+  });
   
   const handlePlayGame = (gameId: string) => {
     const game = retroGames.find(g => g.id === gameId);
-    if (game && game.emulatorUrl) {
-      window.open(game.emulatorUrl, '_blank');
+    if (!game) return;
+    
+    if (game.emulatorUrl) {
+      const parsed = parseEmulatorUrl(game.emulatorUrl);
+      if (parsed) {
+        setEmulatorState({
+          isOpen: true,
+          romUrl: parsed.romUrl,
+          gameTitle: game.title,
+          console: game.console,
+          core: parsed.core,
+        });
+      } else {
+        // Fallback to external link if parsing fails
+        window.open(game.emulatorUrl, '_blank');
+      }
     } else {
-      alert(`Loading ${game?.title}... (Emulator integration coming soon!)`);
+      alert(`Loading ${game.title}... (Emulator integration coming soon!)`);
     }
+  };
+  
+  const handleCloseEmulator = () => {
+    setEmulatorState({
+      isOpen: false,
+      romUrl: "",
+      gameTitle: "",
+      console: "",
+      core: "",
+    });
   };
 
   const filteredGames = selectedConsole === "All" 
@@ -1502,6 +1558,16 @@ export default function Emubeans() {
       </main>
       
       <Footer />
+      
+      {/* Emulator Modal */}
+      <EmulatorPlayer
+        isOpen={emulatorState.isOpen}
+        onClose={handleCloseEmulator}
+        romUrl={emulatorState.romUrl}
+        gameTitle={emulatorState.gameTitle}
+        console={emulatorState.console}
+        core={emulatorState.core}
+      />
     </div>
   );
 }

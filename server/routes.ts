@@ -129,7 +129,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { username, password } = result.data;
 
       const user = await storage.getUserByUsername(username);
-      if (!user) {
+      if (!user || !user.password_hash) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
@@ -953,6 +953,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching stats:", error);
       res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
+
+  // ROM Proxy API - Download and serve ROMs from ccported
+  app.get("/api/roms/:core/:filename", async (req, res) => {
+    try {
+      const { core, filename } = req.params;
+      
+      // Construct the ccported ROM URL
+      const romUrl = `https://ccported.github.io/roms/${core}/${encodeURIComponent(filename)}`;
+      
+      console.log(`Fetching ROM: ${romUrl}`);
+      
+      // Fetch the ROM file from ccported
+      const response = await fetch(romUrl);
+      
+      if (!response.ok) {
+        console.error(`Failed to fetch ROM: ${response.status} ${response.statusText}`);
+        return res.status(404).json({ error: "ROM not found" });
+      }
+      
+      // Get the content type from the response
+      const contentType = response.headers.get("content-type") || "application/octet-stream";
+      
+      // Stream the ROM file to the client
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Cache-Control", "public, max-age=31536000"); // Cache for 1 year
+      
+      // Convert the response to a buffer and send it
+      const buffer = await response.arrayBuffer();
+      res.send(Buffer.from(buffer));
+    } catch (error) {
+      console.error("Error fetching ROM:", error);
+      res.status(500).json({ error: "Failed to fetch ROM" });
     }
   });
 
